@@ -72,13 +72,25 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> loadPlaylist(String url) async {
+    url = url.trim().replaceAll(' ', '');
     setState(() => loading = true);
     try {
-      final res = await http.get(Uri.parse(url));
+      final res = await http.get(Uri.parse(url), headers: {
+        'User-Agent': 'TiviMate/4.7.0 (Linux; Android 11)',
+        'Accept': '*/*',
+      });
       channels = parseM3U(res.body);
       groups = ['الكل', ...channels.map((e) => e.group).toSet()];
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('playlist_url', url);
+      if (mounted) {
+        final msg = channels.isEmpty
+            ? 'السيرفر رد ${res.statusCode} بس صفر قناة: ${res.body.length > 150 ? res.body.substring(0, 150) : res.body}'
+            : 'تم تحميل ${channels.length} قناة';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(msg), duration: const Duration(seconds: 8)),
+        );
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('خطأ: $e')));
@@ -89,7 +101,9 @@ class _HomePageState extends State<HomePage> {
 
   void play(Channel ch) {
     setState(() => current = ch);
-    player.open(Media(ch.url));
+    player.open(Media(ch.url, httpHeaders: {
+      'User-Agent': 'TiviMate/4.7.0 (Linux; Android 11)',
+    }));
   }
 
   @override
@@ -107,13 +121,13 @@ class _HomePageState extends State<HomePage> {
       body: Row(
         children: [
           Container(
-            width: 260,
+            width: 200,
             color: const Color(0xFF1E293B),
             child: Column(
               children: [
                 const Padding(
-                  padding: EdgeInsets.all(20),
-                  child: Text('TiviClone', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                  padding: EdgeInsets.all(16),
+                  child: Text('TiviClone', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
                 ),
                 Expanded(
                   child: ListView.builder(
@@ -138,7 +152,7 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           SizedBox(
-            width: 380,
+            width: 320,
             child: loading
                 ? const Center(child: CircularProgressIndicator())
                 : ListView.builder(
@@ -188,16 +202,14 @@ class _HomePageState extends State<HomePage> {
         content: TextField(
           controller: urlCtrl,
           autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'http://server/get.php?username=..&password=..&type=m3u_plus',
-          ),
+          decoration: const InputDecoration(hintText: 'الصق رابط M3U هنا'),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
           ElevatedButton(
             onPressed: () {
               Navigator.pop(context);
-              loadPlaylist(urlCtrl.text.trim());
+              loadPlaylist(urlCtrl.text);
             },
             child: const Text('إضافة'),
           ),
