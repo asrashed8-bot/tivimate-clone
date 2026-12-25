@@ -390,7 +390,7 @@ class _HomePageState extends State<HomePage> {
   Widget controlsOverlay() {
     if (!showControls) return const SizedBox.shrink();
     final maxSec = duration.inSeconds.toDouble();
-    final posSec = position.inSeconds.toDouble().clamp(0, maxSec > 0 ? maxSec : 1);
+    final posSec = position.inSeconds.toDouble().clamp(0.0, maxSec > 0 ? maxSec : 1.0);
     return Positioned(
       left: 0,
       right: 0,
