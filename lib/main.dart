@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -28,6 +29,13 @@ const headers = {
 
 String safe(String s) => s
     .replaceAll(RegExp(r'/(live|movie|series)/[^/]+/[^/]+/'), r'/$1/***/***/');
+
+String fmt(Duration d) {
+  final h = d.inHours;
+  final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+  final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+  return h > 0 ? '$h:$m:$s' : '$m:$s';
+}
 
 List<Channel> parseM3U(String content) {
   final list = <Channel>[];
@@ -64,16 +72,21 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  // 0 مباشر، 1 أفلام، 2 مسلسلات
+  // 0 مباشر، 1 أفلام، 2 مسلسلات، 3 مفضلة
   int mode = 0;
+  int expanded = 0;
   final cache = <int, List<Channel>>{};
   List<Channel> channels = [];
-  List<String> groups = [];
+  String? selectedCategory;
   Set<String> favorites = {};
-  String selectedGroup = 'الكل';
   String query = '';
   bool loading = false;
   bool fullscreen = false;
+  bool showControls = true;
+  bool isPlaying = false;
+  Duration position = Duration.zero;
+  Duration duration = Duration.zero;
+  Timer? hideTimer;
   String playerStatus = '';
   String base = '', user = '', pass = '';
   String? episodesTitle;
@@ -82,6 +95,14 @@ class _HomePageState extends State<HomePage> {
   late final controller = VideoController(player);
   Channel? current;
 
+  static const sectionNames = ['المباشر', 'الأفلام', 'المسلسلات', 'المفضلة'];
+  static const sectionIcons = [
+    Icons.live_tv,
+    Icons.movie,
+    Icons.video_library,
+    Icons.star,
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -89,9 +110,28 @@ class _HomePageState extends State<HomePage> {
       if (mounted) setState(() => playerStatus = 'خطأ تشغيل: ${safe(e)}');
     });
     player.stream.playing.listen((p) {
-      if (mounted && p) setState(() => playerStatus = 'بيشتغل');
+      if (mounted) {
+        setState(() {
+          isPlaying = p;
+          if (p) playerStatus = 'بيشتغل';
+        });
+      }
+    });
+    player.stream.position.listen((p) {
+      if (mounted && fullscreen && showControls) setState(() => position = p);
+    });
+    player.stream.duration.listen((d) {
+      if (mounted) setState(() => duration = d);
     });
     loadSaved();
+  }
+
+  void pokeControls() {
+    setState(() => showControls = true);
+    hideTimer?.cancel();
+    hideTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted && isPlaying) setState(() => showControls = false);
+    });
   }
 
   Future<void> loadSaved() async {
@@ -108,9 +148,21 @@ class _HomePageState extends State<HomePage> {
       } else {
         favorites.add(ch.url);
       }
+      if (mode == 3) channels = favoriteItems();
     });
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList('favorites', favorites.toList());
+  }
+
+  List<Channel> favoriteItems() {
+    final seen = <String>{};
+    final list = <Channel>[];
+    for (final items in cache.values) {
+      for (final ch in items) {
+        if (favorites.contains(ch.url) && seen.add(ch.url)) list.add(ch);
+      }
+    }
+    return list;
   }
 
   Future<dynamic> api(String action) async {
@@ -173,32 +225,27 @@ class _HomePageState extends State<HomePage> {
     return list;
   }
 
-  void showList(List<Channel> list) {
-    channels = list;
-    groups = ['المفضلة', 'الكل', ...list.map((e) => e.group).toSet()];
-    selectedGroup = 'الكل';
-  }
-
   Future<void> switchMode(int m) async {
     setState(() {
       mode = m;
+      expanded = m;
       episodesTitle = null;
+      selectedCategory = null;
       query = '';
     });
-    if (cache.containsKey(m)) {
-      setState(() => showList(cache[m]!));
-      return;
-    }
-    if (base.isEmpty) return;
+    if (base.isEmpty && m != 3) return;
     setState(() => loading = true);
     try {
-      final list = await fetchMode(m);
-      cache[m] = list;
-      setState(() => showList(list));
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تم تحميل ${list.length}')),
-        );
+      if (m == 3) {
+        for (final i in [0, 1, 2]) {
+          if (!cache.containsKey(i) && base.isNotEmpty) {
+            cache[i] = await fetchMode(i);
+          }
+        }
+        setState(() => channels = favoriteItems());
+      } else {
+        cache[m] ??= await fetchMode(m);
+        setState(() => channels = cache[m]!);
       }
     } catch (e) {
       if (mounted) {
@@ -224,7 +271,7 @@ class _HomePageState extends State<HomePage> {
         final list = parseM3U(res.body);
         if (list.isEmpty) throw Exception('السيرفر رد ${res.statusCode} وصفر قناة');
         cache[0] = list;
-        setState(() => showList(list));
+        setState(() => channels = list);
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -261,8 +308,7 @@ class _HomePageState extends State<HomePage> {
       setState(() {
         episodesTitle = ch.name;
         channels = episodes;
-        groups = ['الكل'];
-        selectedGroup = 'الكل';
+        selectedCategory = null;
       });
       if (episodes.isEmpty && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -286,6 +332,8 @@ class _HomePageState extends State<HomePage> {
     }
     setState(() {
       current = ch;
+      position = Duration.zero;
+      duration = Duration.zero;
       playerStatus = 'بفحص الرابط...';
     });
     try {
@@ -315,6 +363,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    hideTimer?.cancel();
     player.dispose();
     super.dispose();
   }
@@ -322,7 +371,15 @@ class _HomePageState extends State<HomePage> {
   Widget videoArea() {
     return GestureDetector(
       onTap: () {
-        if (current != null) setState(() => fullscreen = !fullscreen);
+        if (current == null) return;
+        if (!fullscreen) {
+          setState(() => fullscreen = true);
+          pokeControls();
+        } else if (showControls) {
+          setState(() => showControls = false);
+        } else {
+          pokeControls();
+        }
       },
       child: current == null
           ? const Center(child: Text('اختر قناة أو فيلم للتشغيل', style: TextStyle(fontSize: 22)))
@@ -330,20 +387,125 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget modeButton(int m, String label, IconData icon) {
-    return Expanded(
-      child: Padding(
-        padding: const EdgeInsets.all(4),
-        child: ElevatedButton.icon(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: mode == m ? Colors.blue : Colors.grey[800],
-            padding: const EdgeInsets.symmetric(vertical: 12),
-          ),
-          onPressed: () => switchMode(m),
-          icon: Icon(icon, size: 18),
-          label: Text(label),
+  Widget controlsOverlay() {
+    if (!showControls) return const SizedBox.shrink();
+    final maxSec = duration.inSeconds.toDouble();
+    final posSec = position.inSeconds.toDouble().clamp(0, maxSec > 0 ? maxSec : 1);
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: Container(
+        color: Colors.black54,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(current?.name ?? '', maxLines: 1, style: const TextStyle(fontSize: 18)),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.fullscreen_exit, size: 30),
+                  onPressed: () => setState(() => fullscreen = false),
+                ),
+              ],
+            ),
+            if (maxSec > 0)
+              Row(
+                children: [
+                  Text(fmt(position)),
+                  Expanded(
+                    child: Slider(
+                      value: posSec,
+                      max: maxSec,
+                      onChanged: (v) {
+                        pokeControls();
+                        setState(() => position = Duration(seconds: v.toInt()));
+                      },
+                      onChangeEnd: (v) =>
+                          player.seek(Duration(seconds: v.toInt())),
+                    ),
+                  ),
+                  Text(fmt(duration)),
+                ],
+              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.replay_10, size: 36),
+                  onPressed: () {
+                    pokeControls();
+                    player.seek(position - const Duration(seconds: 10));
+                  },
+                ),
+                IconButton(
+                  icon: Icon(isPlaying ? Icons.pause_circle : Icons.play_circle, size: 56),
+                  onPressed: () {
+                    player.playOrPause();
+                    pokeControls();
+                  },
+                ),
+                IconButton(
+                  icon: const Icon(Icons.forward_10, size: 36),
+                  onPressed: () {
+                    pokeControls();
+                    player.seek(position + const Duration(seconds: 10));
+                  },
+                ),
+              ],
+            ),
+          ],
         ),
       ),
+    );
+  }
+
+  Widget sectionBlock(int m) {
+    final isOpen = expanded == m;
+    final cats = m == 3
+        ? <String>[]
+        : (cache[m]?.map((e) => e.group).toSet().toList() ?? <String>[]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ListTile(
+          selected: mode == m && selectedCategory == null,
+          selectedTileColor: Colors.blue,
+          leading: Icon(
+            sectionIcons[m],
+            color: m == 3 ? Colors.amber : null,
+          ),
+          title: Text(
+            sectionNames[m],
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          trailing: m == 3
+              ? null
+              : Icon(isOpen ? Icons.expand_less : Icons.expand_more),
+          onTap: () => switchMode(m),
+        ),
+        if (isOpen && m != 3)
+          ...cats.map(
+            (cat) => Padding(
+              padding: const EdgeInsets.only(right: 24),
+              child: ListTile(
+                dense: true,
+                selected: mode == m && selectedCategory == cat,
+                selectedTileColor: Colors.blueGrey,
+                title: Text(cat, maxLines: 1),
+                onTap: () => setState(() {
+                  mode = m;
+                  episodesTitle = null;
+                  channels = cache[m] ?? [];
+                  selectedCategory = cat;
+                }),
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -352,14 +514,17 @@ class _HomePageState extends State<HomePage> {
     if (fullscreen) {
       return Scaffold(
         backgroundColor: Colors.black,
-        body: SizedBox.expand(child: videoArea()),
+        body: Stack(
+          children: [
+            Positioned.fill(child: videoArea()),
+            controlsOverlay(),
+          ],
+        ),
       );
     }
-    var filtered = selectedGroup == 'الكل'
+    var filtered = selectedCategory == null
         ? channels
-        : selectedGroup == 'المفضلة'
-            ? channels.where((e) => favorites.contains(e.url)).toList()
-            : channels.where((e) => e.group == selectedGroup).toList();
+        : channels.where((e) => e.group == selectedCategory).toList();
     if (query.isNotEmpty) {
       filtered = filtered
           .where((e) => e.name.toLowerCase().contains(query.toLowerCase()))
@@ -369,7 +534,7 @@ class _HomePageState extends State<HomePage> {
       body: Row(
         children: [
           Container(
-            width: 220,
+            width: 240,
             color: const Color(0xFF1E293B),
             child: Column(
               children: [
@@ -377,24 +542,15 @@ class _HomePageState extends State<HomePage> {
                   padding: EdgeInsets.all(12),
                   child: Text('TiviClone', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
                 ),
-                Row(
-                  children: [
-                    modeButton(0, 'مباشر', Icons.live_tv),
-                    modeButton(1, 'أفلام', Icons.movie),
-                    modeButton(2, 'مسلسلات', Icons.video_library),
-                  ],
-                ),
                 Expanded(
-                  child: ListView.builder(
-                    itemCount: groups.length,
-                    itemBuilder: (_, i) => ListTile(
-                      selected: selectedGroup == groups[i],
-                      selectedTileColor: Colors.blue,
-                      leading: groups[i] == 'المفضلة'
-                          ? const Icon(Icons.star, color: Colors.amber)
-                          : null,
-                      title: Text(groups[i]),
-                      onTap: () => setState(() => selectedGroup = groups[i]),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        sectionBlock(0),
+                        sectionBlock(1),
+                        sectionBlock(2),
+                        sectionBlock(3),
+                      ],
                     ),
                   ),
                 ),
@@ -433,29 +589,31 @@ class _HomePageState extends State<HomePage> {
                 Expanded(
                   child: loading
                       ? const Center(child: CircularProgressIndicator())
-                      : ListView.builder(
-                          itemCount: filtered.length,
-                          itemBuilder: (_, i) {
-                            final ch = filtered[i];
-                            final isFav = favorites.contains(ch.url);
-                            return ListTile(
-                              leading: ch.logo.isNotEmpty
-                                  ? Image.network(ch.logo, width: 50, height: 50, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.tv))
-                                  : const Icon(Icons.tv),
-                              title: Text(ch.name, maxLines: 2),
-                              subtitle: Text(ch.group),
-                              trailing: IconButton(
-                                icon: Icon(
-                                  isFav ? Icons.star : Icons.star_border,
-                                  color: isFav ? Colors.amber : Colors.grey,
-                                ),
-                                onPressed: () => toggleFavorite(ch),
-                              ),
-                              selected: current?.url == ch.url,
-                              onTap: () => play(ch),
-                            );
-                          },
-                        ),
+                      : filtered.isEmpty
+                          ? const Center(child: Text('مفيش محتويات هنا'))
+                          : ListView.builder(
+                              itemCount: filtered.length,
+                              itemBuilder: (_, i) {
+                                final ch = filtered[i];
+                                final isFav = favorites.contains(ch.url);
+                                return ListTile(
+                                  leading: ch.logo.isNotEmpty
+                                      ? Image.network(ch.logo, width: 50, height: 50, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.tv))
+                                      : const Icon(Icons.tv),
+                                  title: Text(ch.name, maxLines: 2),
+                                  subtitle: Text(ch.group),
+                                  trailing: IconButton(
+                                    icon: Icon(
+                                      isFav ? Icons.star : Icons.star_border,
+                                      color: isFav ? Colors.amber : Colors.grey,
+                                    ),
+                                    onPressed: () => toggleFavorite(ch),
+                                  ),
+                                  selected: current?.url == ch.url,
+                                  onTap: () => play(ch),
+                                );
+                              },
+                            ),
                 ),
               ],
             ),
