@@ -1,0 +1,19 @@
+name: tivimate_clone
+description: IPTV Player like TiviMate
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.1
+  media_kit: ^1.1.10
+  media_kit_video: ^1.2.4
+  media_kit_libs_android_video: ^1.3.7
+  shared_preferences: ^2.2.3
+
+flutter:
+  uses-material-design: true
