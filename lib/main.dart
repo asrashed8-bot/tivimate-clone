@@ -21,6 +21,9 @@ const headers = {
   'Accept': '*/*',
 };
 
+String safe(String s) =>
+    s.replaceAll(RegExp(r'/live/[^/]+/[^/]+/'), '/live/***/***/');
+
 List<Channel> parseM3U(String content) {
   final list = <Channel>[];
   String name = '', logo = '', group = 'عام';
@@ -107,13 +110,7 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     player.stream.error.listen((e) {
-      if (mounted) {
-        final safe = e.replaceAll(RegExp(r'/live/[^/]+/[^/]+/'), '/live/***/***/');
-        setState(() => playerStatus = 'خطأ تشغيل: $safe');
-      }
-    });
-    player.stream.buffering.listen((b) {
-      if (mounted && b) setState(() => playerStatus = 'جاري التحميل...');
+      if (mounted) setState(() => playerStatus = 'خطأ تشغيل: ${safe(e)}');
     });
     player.stream.playing.listen((p) {
       if (mounted && p) setState(() => playerStatus = 'بيشتغل');
@@ -159,12 +156,34 @@ class _HomePageState extends State<HomePage> {
     setState(() => loading = false);
   }
 
-  void play(Channel ch) {
+  Future<void> play(Channel ch) async {
     setState(() {
       current = ch;
-      playerStatus = 'جاري فتح القناة...';
+      playerStatus = 'بفحص رابط القناة...';
     });
-    player.open(Media(ch.url, httpHeaders: headers));
+    try {
+      final client = http.Client();
+      final req = http.Request('GET', Uri.parse(ch.url));
+      req.headers.addAll(headers);
+      req.followRedirects = false;
+      final res = await client.send(req);
+      final location = res.headers['location'];
+      await res.stream.drain();
+      client.close();
+      if (location != null) {
+        final loc = Uri.parse(location);
+        setState(() => playerStatus =
+            'السيرفر حوّلنا (${res.statusCode}) لـ: ${loc.host}${safe(loc.path)}');
+        if (location.contains('blocked')) return;
+        player.open(Media(location, httpHeaders: headers));
+      } else {
+        setState(() => playerStatus = 'السيرفر رد ${res.statusCode} من غير تحويل');
+        player.open(Media(ch.url, httpHeaders: headers));
+      }
+    } catch (e) {
+      setState(() => playerStatus = 'خطأ فحص: ${safe(e.toString())}');
+      player.open(Media(ch.url, httpHeaders: headers));
+    }
   }
 
   @override
