@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
@@ -8,6 +9,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
+  SystemChrome.setPreferredOrientations([
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ]);
   runApp(const MyApp());
 }
 
@@ -100,6 +105,7 @@ class _HomePageState extends State<HomePage> {
   List<String> groups = [];
   String selectedGroup = 'الكل';
   bool loading = false;
+  bool fullscreen = false;
   String playerStatus = '';
   final urlCtrl = TextEditingController();
   late final player = Player();
@@ -171,13 +177,12 @@ class _HomePageState extends State<HomePage> {
       await res.stream.drain();
       client.close();
       if (location != null) {
-        final loc = Uri.parse(location);
-        setState(() => playerStatus =
-            'السيرفر حوّلنا (${res.statusCode}) لـ: ${loc.host}${safe(loc.path)}');
-        if (location.contains('blocked')) return;
+        if (location.contains('blocked')) {
+          setState(() => playerStatus = 'السيرفر حظر القناة دي');
+          return;
+        }
         player.open(Media(location, httpHeaders: headers));
       } else {
-        setState(() => playerStatus = 'السيرفر رد ${res.statusCode} من غير تحويل');
         player.open(Media(ch.url, httpHeaders: headers));
       }
     } catch (e) {
@@ -192,8 +197,25 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
+  Widget videoArea() {
+    return GestureDetector(
+      onTap: () {
+        if (current != null) setState(() => fullscreen = !fullscreen);
+      },
+      child: current == null
+          ? const Center(child: Text('اختر قناة للتشغيل', style: TextStyle(fontSize: 22)))
+          : Video(controller: controller, controls: NoVideoControls),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (fullscreen) {
+      return Scaffold(
+        backgroundColor: Colors.black,
+        body: SizedBox.expand(child: videoArea()),
+      );
+    }
     final filtered = selectedGroup == 'الكل'
         ? channels
         : channels.where((e) => e.group == selectedGroup).toList();
@@ -254,17 +276,13 @@ class _HomePageState extends State<HomePage> {
           Expanded(
             child: Column(
               children: [
-                Expanded(
-                  child: current == null
-                      ? const Center(child: Text('اختر قناة للتشغيل', style: TextStyle(fontSize: 22)))
-                      : Video(controller: controller, controls: NoVideoControls),
-                ),
+                Expanded(child: videoArea()),
                 if (current != null)
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     color: Colors.black54,
-                    child: Text('${current!.name}\n$playerStatus', style: const TextStyle(fontSize: 18)),
+                    child: Text('${current!.name}\n$playerStatus\nدوس على الصورة لملء الشاشة', style: const TextStyle(fontSize: 18)),
                   ),
               ],
             ),
