@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:media_kit/media_kit.dart';
@@ -15,6 +16,11 @@ class Channel {
   Channel(this.name, this.url, this.logo, this.group);
 }
 
+const headers = {
+  'User-Agent': 'TiviMate/4.7.0 (Linux; Android 11)',
+  'Accept': '*/*',
+};
+
 List<Channel> parseM3U(String content) {
   final list = <Channel>[];
   String name = '', logo = '', group = 'عام';
@@ -27,6 +33,43 @@ List<Channel> parseM3U(String content) {
     } else if (line.startsWith('http')) {
       list.add(Channel(name, line, logo, group));
     }
+  }
+  return list;
+}
+
+Future<List<Channel>> loadXtream(Uri uri) async {
+  final user = uri.queryParameters['username'] ?? '';
+  final pass = uri.queryParameters['password'] ?? '';
+  final base = '${uri.scheme}://${uri.host}${uri.hasPort ? ':${uri.port}' : ''}';
+  if (user.isEmpty || pass.isEmpty) return [];
+
+  final catRes = await http.get(
+    Uri.parse('$base/player_api.php?username=$user&password=$pass&action=get_live_categories'),
+    headers: headers,
+  );
+  final cats = <String, String>{};
+  if (catRes.statusCode == 200) {
+    for (final c in jsonDecode(utf8.decode(catRes.bodyBytes)) as List) {
+      cats[c['category_id'].toString()] = c['category_name'].toString();
+    }
+  }
+
+  final res = await http.get(
+    Uri.parse('$base/player_api.php?username=$user&password=$pass&action=get_live_streams'),
+    headers: headers,
+  );
+  if (res.statusCode != 200) {
+    throw Exception('Xtream رد ${res.statusCode}');
+  }
+  final list = <Channel>[];
+  for (final s in jsonDecode(utf8.decode(res.bodyBytes)) as List) {
+    final id = s['stream_id'].toString();
+    list.add(Channel(
+      s['name'].toString(),
+      '$base/live/$user/$pass/$id.m3u8',
+      s['stream_icon']?.toString() ?? '',
+      cats[s['category_id'].toString()] ?? 'عام',
+    ));
   }
   return list;
 }
@@ -54,6 +97,7 @@ class _HomePageState extends State<HomePage> {
   List<String> groups = [];
   String selectedGroup = 'الكل';
   bool loading = false;
+  String playerStatus = '';
   final urlCtrl = TextEditingController();
   late final player = Player();
   late final controller = VideoController(player);
@@ -62,6 +106,15 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    player.stream.error.listen((e) {
+      if (mounted) setState(() => playerStatus = 'خطأ تشغيل: $e');
+    });
+    player.stream.buffering.listen((b) {
+      if (mounted && b) setState(() => playerStatus = 'جاري التحميل...');
+    });
+    player.stream.playing.listen((p) {
+      if (mounted && p) setState(() => playerStatus = 'بيشتغل');
+    });
     loadSaved();
   }
 
@@ -75,35 +128,40 @@ class _HomePageState extends State<HomePage> {
     url = url.trim().replaceAll(' ', '');
     setState(() => loading = true);
     try {
-      final res = await http.get(Uri.parse(url), headers: {
-        'User-Agent': 'TiviMate/4.7.0 (Linux; Android 11)',
-        'Accept': '*/*',
-      });
-      channels = parseM3U(res.body);
+      final uri = Uri.parse(url);
+      channels = await loadXtream(uri);
+      if (channels.isEmpty) {
+        final res = await http.get(uri, headers: headers);
+        channels = parseM3U(res.body);
+        if (channels.isEmpty) {
+          throw Exception('السيرفر رد ${res.statusCode} وصفر قناة');
+        }
+      }
       groups = ['الكل', ...channels.map((e) => e.group).toSet()];
+      selectedGroup = 'الكل';
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('playlist_url', url);
       if (mounted) {
-        final msg = channels.isEmpty
-            ? 'السيرفر رد ${res.statusCode} بس صفر قناة: ${res.body.length > 150 ? res.body.substring(0, 150) : res.body}'
-            : 'تم تحميل ${channels.length} قناة';
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(msg), duration: const Duration(seconds: 8)),
+          SnackBar(content: Text('تم تحميل ${channels.length} قناة')),
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('خطأ: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('خطأ: $e'), duration: const Duration(seconds: 8)),
+        );
       }
     }
     setState(() => loading = false);
   }
 
   void play(Channel ch) {
-    setState(() => current = ch);
-    player.open(Media(ch.url, httpHeaders: {
-      'User-Agent': 'TiviMate/4.7.0 (Linux; Android 11)',
-    }));
+    setState(() {
+      current = ch;
+      playerStatus = 'جاري فتح القناة...';
+    });
+    player.open(Media(ch.url));
   }
 
   @override
@@ -184,7 +242,7 @@ class _HomePageState extends State<HomePage> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     color: Colors.black54,
-                    child: Text(current!.name, style: const TextStyle(fontSize: 20)),
+                    child: Text('${current!.name}\n$playerStatus', style: const TextStyle(fontSize: 18)),
                   ),
               ],
             ),
