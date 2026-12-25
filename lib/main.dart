@@ -17,7 +17,7 @@ class Channel {
 }
 
 const headers = {
-  'User-Agent': 'TiviMate/4.7.0 (Linux; Android 11)',
+  'User-Agent': 'TiviMate/4.7.0 (Linux; Android 11) ExoPlayerLib/2.18.1',
   'Accept': '*/*',
 };
 
@@ -107,7 +107,10 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     player.stream.error.listen((e) {
-      if (mounted) setState(() => playerStatus = 'خطأ تشغيل: $e');
+      if (mounted) {
+        final safe = e.replaceAll(RegExp(r'/live/[^/]+/[^/]+/'), '/live/***/***/');
+        setState(() => playerStatus = 'خطأ تشغيل: $safe');
+      }
     });
     player.stream.buffering.listen((b) {
       if (mounted && b) setState(() => playerStatus = 'جاري التحميل...');
@@ -161,7 +164,7 @@ class _HomePageState extends State<HomePage> {
       current = ch;
       playerStatus = 'جاري فتح القناة...';
     });
-    player.open(Media(ch.url));
+    player.open(Media(ch.url, httpHeaders: headers));
   }
 
   @override
