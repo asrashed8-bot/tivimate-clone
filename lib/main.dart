@@ -90,6 +90,7 @@ class _HomePageState extends State<HomePage> {
   bool fullscreen = false;
   bool showControls = true;
   bool isPlaying = false;
+  double volume = 100;
   Duration position = Duration.zero;
   Duration duration = Duration.zero;
   Timer? hideTimer;
@@ -134,6 +135,61 @@ class _HomePageState extends State<HomePage> {
       if (mounted) setState(() => duration = d);
     });
     loadSaved();
+  }
+
+  KeyEventResult handleKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final k = event.logicalKey;
+    if (k == LogicalKeyboardKey.goBack ||
+        k == LogicalKeyboardKey.browserBack ||
+        k == LogicalKeyboardKey.escape) {
+      if (fullscreen) {
+        setState(() => fullscreen = false);
+        return KeyEventResult.handled;
+      }
+      if (episodesTitle != null) {
+        switchMode(2);
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    }
+    if (fullscreen) {
+      if (k == LogicalKeyboardKey.select ||
+          k == LogicalKeyboardKey.enter ||
+          k == LogicalKeyboardKey.space) {
+        if (showControls) {
+          player.playOrPause();
+        }
+        pokeControls();
+        return KeyEventResult.handled;
+      }
+      if (!isLive && k == LogicalKeyboardKey.arrowRight) {
+        player.seek(position + const Duration(seconds: 10));
+        pokeControls();
+        return KeyEventResult.handled;
+      }
+      if (!isLive && k == LogicalKeyboardKey.arrowLeft) {
+        player.seek(position - const Duration(seconds: 10));
+        pokeControls();
+        return KeyEventResult.handled;
+      }
+      if (k == LogicalKeyboardKey.arrowUp) {
+        volume = (volume + 10).clamp(0, 100);
+        player.setVolume(volume);
+        return KeyEventResult.handled;
+      }
+      if (k == LogicalKeyboardKey.arrowDown) {
+        volume = (volume - 10).clamp(0, 100);
+        player.setVolume(volume);
+        return KeyEventResult.handled;
+      }
+      if (k == LogicalKeyboardKey.mediaPlayPause) {
+        player.playOrPause();
+        pokeControls();
+        return KeyEventResult.handled;
+      }
+    }
+    return KeyEventResult.ignored;
   }
 
   void pokeControls() {
@@ -503,6 +559,8 @@ class _HomePageState extends State<HomePage> {
       children: [
         ListTile(
           dense: true,
+          autofocus: m == 0,
+          focusColor: Colors.orange,
           contentPadding: const EdgeInsets.symmetric(horizontal: 8),
           selected: mode == m && selectedCategory == null,
           selectedTileColor: Colors.blue,
@@ -525,6 +583,7 @@ class _HomePageState extends State<HomePage> {
               padding: const EdgeInsets.only(right: 16),
               child: ListTile(
                 dense: true,
+                focusColor: Colors.orange,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                 selected: mode == m && selectedCategory == cat,
                 selectedTileColor: Colors.blueGrey,
@@ -585,6 +644,7 @@ class _HomePageState extends State<HomePage> {
           if (episodesTitle != null)
             ListTile(
               dense: true,
+              focusColor: Colors.orange,
               leading: const Icon(Icons.arrow_back, size: 18),
               title: Text(episodesTitle!, maxLines: 1, style: const TextStyle(fontSize: 13)),
               subtitle: const Text('رجوع للمسلسلات', style: TextStyle(fontSize: 11)),
@@ -615,6 +675,7 @@ class _HomePageState extends State<HomePage> {
                           final isFav = favorites.contains(ch.url);
                           return ListTile(
                             dense: true,
+                            focusColor: Colors.orange,
                             contentPadding: const EdgeInsets.symmetric(horizontal: 6),
                             leading: ch.logo.isNotEmpty
                                 ? Image.network(ch.logo, width: 36, height: 36, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.tv, size: 20))
@@ -630,6 +691,7 @@ class _HomePageState extends State<HomePage> {
                               onPressed: () => toggleFavorite(ch),
                             ),
                             selected: current?.url == ch.url,
+                            selectedTileColor: Colors.blue,
                             onTap: () => play(ch),
                           );
                         },
@@ -664,36 +726,40 @@ class _HomePageState extends State<HomePage> {
         }
         return true;
       },
-      child: Scaffold(
-        body: Row(
-          children: [
-            if (!fullscreen) sectionsPanel(w),
-            if (!fullscreen) listPanel(w, filtered),
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  videoLayer(),
-                  if (!fullscreen && current != null)
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        color: Colors.black54,
-                        child: Text(
-                          '${current!.name}\n$playerStatus\nدوس على الصورة لملء الشاشة',
-                          style: const TextStyle(fontSize: 13),
+      child: Focus(
+        autofocus: true,
+        onKeyEvent: handleKey,
+        child: Scaffold(
+          body: Row(
+            children: [
+              if (!fullscreen) sectionsPanel(w),
+              if (!fullscreen) listPanel(w, filtered),
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    videoLayer(),
+                    if (!fullscreen && current != null)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: Container(
+                          padding: const EdgeInsets.all(10),
+                          color: Colors.black54,
+                          child: Text(
+                            '${current!.name}\n$playerStatus\nدوس على الصورة لملء الشاشة',
+                            style: const TextStyle(fontSize: 13),
+                          ),
                         ),
                       ),
-                    ),
-                  controlsOverlay(),
-                  backButton(),
-                ],
+                    controlsOverlay(),
+                    backButton(),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
