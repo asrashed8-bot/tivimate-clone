@@ -799,9 +799,9 @@ class _HomePageState extends State<HomePage> {
       color: const Color(0xFF1E293B),
       child: Column(
         children: [
-          const Padding(
+           Padding(
             padding: EdgeInsets.all(10),
-            child: Text('TiviClone', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            child: ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.asset('logo.png', height: 90, fit: BoxFit.contain)),
           ),
           Expanded(
             child: SingleChildScrollView(
