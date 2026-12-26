@@ -997,12 +997,12 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget bigChoice(String label, VoidCallback onTap) {
+    Widget bigChoice(String label, VoidCallback onTap) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: SizedBox(
-        width: 420,
-        height: 64,
+        width: 280,
+        height: 52,
         child: ElevatedButton(
           style: ElevatedButton.styleFrom(
             backgroundColor: Colors.white,
@@ -1012,7 +1012,7 @@ class _HomePageState extends State<HomePage> {
           ),
           onPressed: onTap,
           child: Text(label,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         ),
       ),
     );
