@@ -476,8 +476,6 @@ class _HomePageState extends State<HomePage> {
 
   Widget controlsOverlay() {
     if (!fullscreen || !showControls) return const SizedBox.shrink();
-    final maxSec = duration.inSeconds.toDouble();
-    final posSec = position.inSeconds.toDouble().clamp(0.0, maxSec > 0 ? maxSec : 1.0).toDouble();
     return Positioned(
       left: 0,
       right: 0,
@@ -494,40 +492,23 @@ class _HomePageState extends State<HomePage> {
                 Expanded(
                   child: Text(current?.name ?? '', maxLines: 1, style: const TextStyle(fontSize: 16)),
                 ),
+                if (!isLive && duration > Duration.zero)
+                  Text('${fmt(position)} / ${fmt(duration)}'),
               ],
             ),
-            if (!isLive && maxSec > 0)
-              Row(
-                children: [
-                  Text(fmt(position)),
-                  Expanded(
-                    child: Slider(
-                      value: posSec,
-                      max: maxSec,
-                      onChanged: (v) {
-                        pokeControls();
-                        setState(() => position = Duration(seconds: v.toInt()));
-                      },
-                      onChangeEnd: (v) =>
-                          player.seek(Duration(seconds: v.toInt())),
-                    ),
-                  ),
-                  Text(fmt(duration)),
-                ],
-              ),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (!isLive)
                   IconButton(
-                    icon: const Icon(Icons.replay_10, size: 32),
+                    icon: const Icon(Icons.replay_10, size: 36),
                     onPressed: () {
                       pokeControls();
                       player.seek(position - const Duration(seconds: 10));
                     },
                   ),
                 IconButton(
-                  icon: Icon(isPlaying ? Icons.pause_circle : Icons.play_circle, size: 50),
+                  icon: Icon(isPlaying ? Icons.pause_circle : Icons.play_circle, size: 56),
                   onPressed: () {
                     player.playOrPause();
                     pokeControls();
@@ -535,7 +516,7 @@ class _HomePageState extends State<HomePage> {
                 ),
                 if (!isLive)
                   IconButton(
-                    icon: const Icon(Icons.forward_10, size: 32),
+                    icon: const Icon(Icons.forward_10, size: 36),
                     onPressed: () {
                       pokeControls();
                       player.seek(position + const Duration(seconds: 10));
