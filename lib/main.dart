@@ -22,6 +22,28 @@ class Channel {
   Channel(this.name, this.url, this.logo, this.group);
 }
 
+class Playlist {
+  String name, type, url, username, password, mac;
+  Playlist(this.name, this.type, this.url,
+      {this.username = '', this.password = '', this.mac = ''});
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'type': type,
+        'url': url,
+        'username': username,
+        'password': password,
+        'mac': mac,
+      };
+  factory Playlist.fromJson(Map<String, dynamic> j) => Playlist(
+        j['name'] ?? 'Playlist',
+        j['type'] ?? 'm3u',
+        j['url'] ?? '',
+        username: j['username'] ?? '',
+        password: j['password'] ?? '',
+        mac: j['mac'] ?? '',
+      );
+}
+
 const headers = {
   'User-Agent': 'TiviMate/4.7.0 (Linux; Android 11) ExoPlayerLib/2.18.1',
   'Accept': '*/*',
@@ -97,7 +119,9 @@ class _HomePageState extends State<HomePage> {
   String playerStatus = '';
   String base = '', user = '', pass = '';
   String? episodesTitle;
-  final urlCtrl = TextEditingController();
+  List<Playlist> playlists = [];
+  int activePlaylist = -1;
+  String stalkerToken = '';
   late final player = Player();
   late final controller = VideoController(player);
   Channel? current;
@@ -110,7 +134,14 @@ class _HomePageState extends State<HomePage> {
     Icons.star,
   ];
 
-  bool get isLive => current?.url.contains('/live/') ?? false;
+  bool get isLive =>
+      (current?.url.contains('/live/') ?? false) ||
+      (current?.url.startsWith('stalker:itv:') ?? false);
+  Playlist? get active =>
+      (activePlaylist >= 0 && activePlaylist < playlists.length)
+          ? playlists[activePlaylist]
+          : null;
+  bool get isStalker => active?.type == 'mag';
 
   @override
   void initState() {
@@ -165,9 +196,7 @@ class _HomePageState extends State<HomePage> {
       if (k == LogicalKeyboardKey.select ||
           k == LogicalKeyboardKey.enter ||
           k == LogicalKeyboardKey.space) {
-        if (showControls) {
-          player.playOrPause();
-        }
+        if (showControls) player.playOrPause();
         pokeControls();
         return KeyEventResult.handled;
       }
@@ -206,11 +235,31 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
+  Future<void> savePlaylists() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+        'playlists', jsonEncode(playlists.map((p) => p.toJson()).toList()));
+    await prefs.setInt('active_playlist', activePlaylist);
+  }
+
   Future<void> loadSaved() async {
     final prefs = await SharedPreferences.getInstance();
     favorites = (prefs.getStringList('favorites') ?? []).toSet();
-    final url = prefs.getString('playlist_url');
-    if (url != null) loadPlaylist(url);
+    final raw = prefs.getString('playlists');
+    if (raw != null) {
+      playlists = (jsonDecode(raw) as List)
+          .map((e) => Playlist.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+      activePlaylist = prefs.getInt('active_playlist') ?? 0;
+    } else {
+      final old = prefs.getString('playlist_url');
+      if (old != null) {
+        playlists = [Playlist('اشتراكي', 'm3u', old)];
+        activePlaylist = 0;
+        await savePlaylists();
+      }
+    }
+    if (active != null) loadPlaylist(activePlaylist);
   }
 
   Future<void> toggleFavorite(Channel ch) async {
@@ -256,7 +305,113 @@ class _HomePageState extends State<HomePage> {
     return cats;
   }
 
+  String portalBase() {
+    var u = active!.url.trim().replaceAll(' ', '');
+    if (!u.startsWith('http')) u = 'http://$u';
+    if (u.contains('portal.php')) {
+      return u.substring(0, u.indexOf('portal.php'));
+    }
+    if (!u.endsWith('/')) u = '$u/';
+    if (!u.endsWith('/c/')) u = '${u}c/';
+    return u;
+  }
+
+  Map<String, String> stalkerHeaders() => {
+        'User-Agent':
+            'Mozilla/5.0 (QtEmbedded; U; Linux; C) AppleWebKit/533.3 (KHTML, like Gecko) MAG200 stbapp ver: 2 rev: 250 Safari/533.3',
+        'X-User-Agent': 'Model: MAG250; Link: WiFi',
+        'Cookie':
+            'mac=${active!.mac.trim()}; stb_lang=en; timezone=Africa/Cairo',
+        if (stalkerToken.isNotEmpty)
+          'Authorization': 'Bearer $stalkerToken',
+      };
+
+  Future<dynamic> stalkerApi(String type, String action,
+      [String extra = '']) async {
+    if (stalkerToken.isEmpty) {
+      final hs = await http.get(
+        Uri.parse(
+            '${portalBase()}portal.php?type=stb&action=handshake&token=&JsHttpRequest=1-xml'),
+        headers: stalkerHeaders(),
+      );
+      final js = jsonDecode(utf8.decode(hs.bodyBytes))['js'];
+      stalkerToken = js?['token']?.toString() ?? '';
+      if (stalkerToken.isEmpty) {
+        throw Exception('الماك مرفوض من البورتال (${hs.statusCode})');
+      }
+      await http.get(
+        Uri.parse(
+            '${portalBase()}portal.php?type=stb&action=get_profile&hd=1&ver=ImageDescription:%200.2.18-r14-pub-250;%20ImageDate:%20Fri%20Jan%2015%2015:20:44%20EET%202016;%20PORTAL%20version:%205.6.1;%20API%20Version:%20JS%20API%20version:%20328;%20STB%20API%20version:%20134;%20Player%20Engine%20version:%200x566&num_banks=2&sn=0000000000000&stb_type=MAG250&image_version=218&video_out=hdmi&device_id=&device_id2=&signature=&auth_second_step=1&hw_version=1.7-BD-00&not_valid_token=0&metrics=%7B%22mac%22%3A%22${Uri.encodeComponent(active!.mac.trim())}%22%2C%22sn%22%3A%220000000000000%22%2C%22type%22%3A%22STB%22%2C%22model%22%3A%22MAG250%22%2C%22uid%22%3A%22%22%2C%22random%22%3A%22%22%7D&hw_version_2=292ba53f644a34f98373ad8cf9c43a93c5714d6d&api_signature=262&prehash=&JsHttpRequest=1-xml'),
+        headers: stalkerHeaders(),
+      );
+    }
+    final res = await http.get(
+      Uri.parse(
+          '${portalBase()}portal.php?type=$type&action=$action$extra&JsHttpRequest=1-xml'),
+      headers: stalkerHeaders(),
+    );
+    if (res.statusCode != 200) {
+      throw Exception('البورتال رد ${res.statusCode}');
+    }
+    return jsonDecode(utf8.decode(res.bodyBytes))['js'];
+  }
+
+  String stalkerLogo(dynamic logo) {
+    final l = logo?.toString() ?? '';
+    if (l.isEmpty || l.startsWith('http')) return l;
+    final uri = Uri.parse(portalBase());
+    return '${uri.scheme}://${uri.host}${uri.hasPort ? ':${uri.port}' : ''}/$l';
+  }
+
+  Future<List<Channel>> fetchStalkerMode(int m) async {
+    if (m == 0) {
+      final genres = <String, String>{};
+      try {
+        for (final g in await stalkerApi('itv', 'get_genres') as List) {
+          genres[g['id'].toString()] = g['title'].toString();
+        }
+      } catch (_) {}
+      final data = await stalkerApi('itv', 'get_all_channels');
+      final list = <Channel>[];
+      for (final c in (data['data'] as List? ?? [])) {
+        list.add(Channel(
+          c['name'].toString(),
+          'stalker:itv:${c['cmd']}',
+          stalkerLogo(c['logo']),
+          genres[c['tv_genre_id'].toString()] ?? 'عام',
+        ));
+      }
+      return list;
+    }
+    final type = m == 1 ? 'vod' : 'series';
+    final cats = <String, String>{};
+    try {
+      for (final c in await stalkerApi(type, 'get_categories') as List) {
+        cats[c['id'].toString()] = c['title'].toString();
+      }
+    } catch (_) {}
+    final list = <Channel>[];
+    for (var p = 1; p <= 30; p++) {
+      final data = await stalkerApi(type, 'get_ordered_list',
+          '&genre=*&category=*&fav=0&sortby=added&hd=0&p=$p');
+      final items = data['data'] as List? ?? [];
+      if (items.isEmpty) break;
+      for (final c in items) {
+        list.add(Channel(
+          c['name'].toString(),
+          'stalker:$type:${c['cmd']}',
+          stalkerLogo(c['screenshot_uri'] ?? c['logo']),
+          cats[c['category_id'].toString()] ?? 'عام',
+        ));
+      }
+      final total = int.tryParse(data['total_items'].toString()) ?? 0;
+      if (total > 0 && list.length >= total) break;
+    }
+    return list;
+  }
+
   Future<List<Channel>> fetchMode(int m) async {
+    if (isStalker) return fetchStalkerMode(m);
     if (m == 0) {
       final cats = await fetchCats('get_live_categories');
       final list = <Channel>[];
@@ -305,12 +460,13 @@ class _HomePageState extends State<HomePage> {
       selectedCategory = null;
       query = '';
     });
-    if (base.isEmpty && m != 3) return;
+    if (active == null && m != 3) return;
+    if (!isStalker && base.isEmpty && m != 3) return;
     setState(() => loading = true);
     try {
       if (m == 3) {
         for (final i in [0, 1, 2]) {
-          if (!cache.containsKey(i) && base.isNotEmpty) {
+          if (!cache.containsKey(i) && active != null) {
             cache[i] = await fetchMode(i);
           }
         }
@@ -329,21 +485,46 @@ class _HomePageState extends State<HomePage> {
     setState(() => loading = false);
   }
 
-  Future<void> loadPlaylist(String url) async {
-    url = url.trim().replaceAll(' ', '');
+  Future<void> loadPlaylist(int index) async {
+    setState(() => activePlaylist = index);
+    await savePlaylists();
+    final p = playlists[index];
+    cache.clear();
+    stalkerToken = '';
+    base = '';
+    user = '';
+    pass = '';
+    if (p.type == 'mag') {
+      await switchMode(0);
+      return;
+    }
+    var url = p.url.trim().replaceAll(' ', '');
+    if (!url.startsWith('http')) url = 'http://$url';
+    if (p.type == 'xtream') {
+      final uri = Uri.parse(url);
+      base = '${uri.scheme}://${uri.host}${uri.hasPort ? ':${uri.port}' : ''}';
+      user = p.username.trim();
+      pass = p.password.trim();
+      await switchMode(0);
+      return;
+    }
     final uri = Uri.parse(url);
     user = uri.queryParameters['username'] ?? '';
     pass = uri.queryParameters['password'] ?? '';
     base = '${uri.scheme}://${uri.host}${uri.hasPort ? ':${uri.port}' : ''}';
-    cache.clear();
     if (user.isEmpty || pass.isEmpty) {
+      base = '';
       setState(() => loading = true);
       try {
         final res = await http.get(uri, headers: headers);
-        final list = parseM3U(res.body);
+        final list = parseM3U(utf8.decode(res.bodyBytes));
         if (list.isEmpty) throw Exception('السيرفر رد ${res.statusCode} وصفر قناة');
         cache[0] = list;
-        setState(() => channels = list);
+        setState(() {
+          mode = 0;
+          expanded = 0;
+          channels = list;
+        });
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -355,8 +536,22 @@ class _HomePageState extends State<HomePage> {
     } else {
       await switchMode(0);
     }
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('playlist_url', url);
+  }
+
+  Future<void> deletePlaylist(int index) async {
+    final wasActive = index == activePlaylist;
+    setState(() => playlists.removeAt(index));
+    if (playlists.isEmpty) {
+      activePlaylist = -1;
+      cache.clear();
+      setState(() => channels = []);
+      await savePlaylists();
+    } else if (wasActive) {
+      await loadPlaylist(0);
+    } else {
+      if (index < activePlaylist) activePlaylist--;
+      await savePlaylists();
+    }
   }
 
   Future<void> openSeries(Channel ch) async {
@@ -408,9 +603,25 @@ class _HomePageState extends State<HomePage> {
       duration = Duration.zero;
       playerStatus = 'بفحص الرابط...';
     });
+    var playUrl = ch.url;
+    if (ch.url.startsWith('stalker:')) {
+      try {
+        final parts = ch.url.split(':');
+        final type = parts[1];
+        final cmd = ch.url.substring('stalker:$type:'.length);
+        final js = await stalkerApi(type, 'create_link',
+            '&cmd=${Uri.encodeComponent(cmd)}&series=0&forced_storage=undefined&disable_ad=0&download=0');
+        final link = js?['cmd']?.toString() ?? '';
+        playUrl = RegExp(r'https?://\S+').firstMatch(link)?.group(0) ?? '';
+        if (playUrl.isEmpty) throw Exception('البورتال مرجعش رابط تشغيل');
+      } catch (e) {
+        setState(() => playerStatus = 'خطأ بورتال: $e');
+        return;
+      }
+    }
     try {
       final client = http.Client();
-      final req = http.Request('GET', Uri.parse(ch.url));
+      final req = http.Request('GET', Uri.parse(playUrl));
       req.headers.addAll(headers);
       req.headers['Range'] = 'bytes=0-2047';
       req.followRedirects = false;
@@ -425,11 +636,11 @@ class _HomePageState extends State<HomePage> {
         }
         player.open(Media(location, httpHeaders: headers));
       } else {
-        player.open(Media(ch.url, httpHeaders: headers));
+        player.open(Media(playUrl, httpHeaders: headers));
       }
     } catch (e) {
       setState(() => playerStatus = 'خطأ فحص: ${safe(e.toString())}');
-      player.open(Media(ch.url, httpHeaders: headers));
+      player.open(Media(playUrl, httpHeaders: headers));
     }
   }
 
@@ -600,6 +811,46 @@ class _HomePageState extends State<HomePage> {
                   sectionBlock(1),
                   sectionBlock(2),
                   sectionBlock(3),
+                  const Divider(),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Text('الاشتراكات',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                  ...playlists.asMap().entries.map(
+                        (e) => ListTile(
+                          dense: true,
+                          focusColor: Colors.orange,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+                          selected: e.key == activePlaylist,
+                          selectedTileColor: Colors.blueGrey,
+                          leading: Icon(
+                            e.key == activePlaylist
+                                ? Icons.check_circle
+                                : Icons.playlist_play,
+                            size: 20,
+                            color: e.key == activePlaylist ? Colors.green : null,
+                          ),
+                          title: Text(e.value.name,
+                              maxLines: 1, style: const TextStyle(fontSize: 13)),
+                          subtitle: Text(
+                            e.value.type == 'mag'
+                                ? 'MAG / Stalker'
+                                : e.value.type == 'xtream'
+                                    ? 'Xtream API'
+                                    : 'M3U Link',
+                            style: const TextStyle(fontSize: 10),
+                          ),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.delete, size: 18),
+                            onPressed: () => deletePlaylist(e.key),
+                          ),
+                          onTap: () => loadPlaylist(e.key),
+                        ),
+                      ),
                 ],
               ),
             ),
@@ -746,24 +997,132 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  Widget bigChoice(String label, VoidCallback onTap) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: SizedBox(
+        width: 420,
+        height: 64,
+        child: ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.white,
+            foregroundColor: Colors.black,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16)),
+          ),
+          onPressed: onTap,
+          child: Text(label,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+        ),
+      ),
+    );
+  }
+
   void showAddDialog() {
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('إضافة M3U / Xtream'),
-        content: TextField(
-          controller: urlCtrl,
-          autofocus: true,
-          decoration: const InputDecoration(hintText: 'الصق رابط M3U هنا'),
+      builder: (ctx) => AlertDialog(
+        title: const Text('إضافة Playlist', textAlign: TextAlign.center),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            bigChoice('MAG / STALKER', () {
+              Navigator.pop(ctx);
+              showFormDialog('mag');
+            }),
+            bigChoice('XTREAM API', () {
+              Navigator.pop(ctx);
+              showFormDialog('xtream');
+            }),
+            bigChoice('M3U LINK', () {
+              Navigator.pop(ctx);
+              showFormDialog('m3u');
+            }),
+          ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('إلغاء')),
+        ],
+      ),
+    );
+  }
+
+  void showFormDialog(String type) {
+    final nameCtrl = TextEditingController();
+    final urlCtrl = TextEditingController();
+    final userCtrl = TextEditingController();
+    final passCtrl = TextEditingController();
+    final macCtrl = TextEditingController();
+    final title = type == 'mag'
+        ? 'MAG / Stalker'
+        : type == 'xtream'
+            ? 'Xtream API'
+            : 'M3U Link';
+    Widget field(TextEditingController c, String hint,
+        {bool obscure = false, bool autofocus = false}) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: TextField(
+          controller: c,
+          obscureText: obscure,
+          autofocus: autofocus,
+          decoration: InputDecoration(
+            hintText: hint,
+            border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12)),
+          ),
+        ),
+      );
+    }
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title, textAlign: TextAlign.center),
+        content: SizedBox(
+          width: 460,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (type == 'mag') field(nameCtrl, 'Portal Name', autofocus: true),
+                if (type == 'xtream') field(nameCtrl, 'Portal Name', autofocus: true),
+                field(urlCtrl, 'Portal URL / Short Code',
+                    autofocus: type == 'm3u'),
+                if (type == 'mag') field(macCtrl, 'Mac Address'),
+                if (type == 'xtream') field(userCtrl, 'Username'),
+                if (type == 'xtream')
+                  field(passCtrl, 'Password', obscure: true),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('إلغاء')),
           ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              loadPlaylist(urlCtrl.text);
+            onPressed: () async {
+              final url = urlCtrl.text.trim();
+              if (url.isEmpty) return;
+              var name = nameCtrl.text.trim();
+              if (name.isEmpty) {
+                name = Uri.tryParse(
+                            url.startsWith('http') ? url : 'http://$url')
+                        ?.host ??
+                    'Playlist';
+              }
+              final p = Playlist(name, type, url,
+                  username: userCtrl.text.trim(),
+                  password: passCtrl.text.trim(),
+                  mac: macCtrl.text.trim());
+              setState(() => playlists.add(p));
+              Navigator.pop(ctx);
+              await loadPlaylist(playlists.length - 1);
             },
-            child: const Text('إضافة'),
+            child: const Text('LOGIN'),
           ),
         ],
       ),
