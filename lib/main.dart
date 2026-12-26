@@ -137,6 +137,14 @@ class _HomePageState extends State<HomePage> {
     loadSaved();
   }
 
+  Future<void> seekBy(int seconds) async {
+    pokeControls();
+    var target = position + Duration(seconds: seconds);
+    if (target < Duration.zero) target = Duration.zero;
+    await player.seek(target);
+    await player.play();
+  }
+
   KeyEventResult handleKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final k = event.logicalKey;
@@ -164,13 +172,11 @@ class _HomePageState extends State<HomePage> {
         return KeyEventResult.handled;
       }
       if (!isLive && k == LogicalKeyboardKey.arrowRight) {
-        player.seek(position + const Duration(seconds: 10));
-        pokeControls();
+        seekBy(10);
         return KeyEventResult.handled;
       }
       if (!isLive && k == LogicalKeyboardKey.arrowLeft) {
-        player.seek(position - const Duration(seconds: 10));
-        pokeControls();
+        seekBy(-10);
         return KeyEventResult.handled;
       }
       if (k == LogicalKeyboardKey.arrowUp) {
@@ -502,10 +508,7 @@ class _HomePageState extends State<HomePage> {
                 if (!isLive)
                   IconButton(
                     icon: const Icon(Icons.replay_10, size: 36),
-                    onPressed: () {
-                      pokeControls();
-                      player.seek(position - const Duration(seconds: 10));
-                    },
+                    onPressed: () => seekBy(-10),
                   ),
                 IconButton(
                   icon: Icon(isPlaying ? Icons.pause_circle : Icons.play_circle, size: 56),
@@ -517,10 +520,7 @@ class _HomePageState extends State<HomePage> {
                 if (!isLive)
                   IconButton(
                     icon: const Icon(Icons.forward_10, size: 36),
-                    onPressed: () {
-                      pokeControls();
-                      player.seek(position + const Duration(seconds: 10));
-                    },
+                    onPressed: () => seekBy(10),
                   ),
               ],
             ),
@@ -542,33 +542,33 @@ class _HomePageState extends State<HomePage> {
           dense: true,
           autofocus: m == 0,
           focusColor: Colors.orange,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 10),
           selected: mode == m && selectedCategory == null,
           selectedTileColor: Colors.blue,
           leading: Icon(
             sectionIcons[m],
-            size: 20,
+            size: 22,
             color: m == 3 ? Colors.amber : null,
           ),
           title: Text(
             sectionNames[m],
             maxLines: 1,
             softWrap: false,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
           ),
           onTap: () => switchMode(m),
         ),
         if (isOpen && m != 3)
           ...cats.map(
             (cat) => Padding(
-              padding: const EdgeInsets.only(right: 16),
+              padding: const EdgeInsets.only(right: 20),
               child: ListTile(
                 dense: true,
                 focusColor: Colors.orange,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                 selected: mode == m && selectedCategory == cat,
                 selectedTileColor: Colors.blueGrey,
-                title: Text(cat, maxLines: 1, style: const TextStyle(fontSize: 12)),
+                title: Text(cat, maxLines: 1, style: const TextStyle(fontSize: 13)),
                 onTap: () => setState(() {
                   mode = m;
                   episodesTitle = null;
@@ -584,13 +584,13 @@ class _HomePageState extends State<HomePage> {
 
   Widget sectionsPanel(double w) {
     return Container(
-      width: w * 0.18,
+      width: w * 0.24,
       color: const Color(0xFF1E293B),
       child: Column(
         children: [
           const Padding(
-            padding: EdgeInsets.all(8),
-            child: Text('TiviClone', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            padding: EdgeInsets.all(10),
+            child: Text('TiviClone', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
           ),
           Expanded(
             child: SingleChildScrollView(
@@ -608,7 +608,7 @@ class _HomePageState extends State<HomePage> {
             padding: const EdgeInsets.all(8),
             child: ElevatedButton(
               onPressed: showAddDialog,
-              child: const Text('+ Playlist', style: TextStyle(fontSize: 13)),
+              child: const Text('+ Playlist', style: TextStyle(fontSize: 14)),
             ),
           ),
         ],
@@ -618,7 +618,7 @@ class _HomePageState extends State<HomePage> {
 
   Widget listPanel(double w, List<Channel> filtered) {
     return Container(
-      width: w * 0.34,
+      width: w * 0.32,
       color: const Color(0xFF0F172A),
       child: Column(
         children: [
