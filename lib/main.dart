@@ -388,7 +388,7 @@ class _HomePageState extends State<HomePage> {
         color: Colors.black,
         child: current == null
             ? const Center(
-                child: Text('اختر قناة أو فيلم للتشغيل', style: TextStyle(fontSize: 22)),
+                child: Text('اختر قناة أو فيلم', style: TextStyle(fontSize: 16)),
               )
             : Video(controller: controller, controls: NoVideoControls),
       ),
@@ -412,10 +412,10 @@ class _HomePageState extends State<HomePage> {
             Row(
               children: [
                 Expanded(
-                  child: Text(current?.name ?? '', maxLines: 1, style: const TextStyle(fontSize: 18)),
+                  child: Text(current?.name ?? '', maxLines: 1, style: const TextStyle(fontSize: 16)),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.fullscreen_exit, size: 30),
+                  icon: const Icon(Icons.fullscreen_exit, size: 28),
                   onPressed: () => setState(() => fullscreen = false),
                 ),
               ],
@@ -444,14 +444,14 @@ class _HomePageState extends State<HomePage> {
               children: [
                 if (!isLive)
                   IconButton(
-                    icon: const Icon(Icons.replay_10, size: 36),
+                    icon: const Icon(Icons.replay_10, size: 32),
                     onPressed: () {
                       pokeControls();
                       player.seek(position - const Duration(seconds: 10));
                     },
                   ),
                 IconButton(
-                  icon: Icon(isPlaying ? Icons.pause_circle : Icons.play_circle, size: 56),
+                  icon: Icon(isPlaying ? Icons.pause_circle : Icons.play_circle, size: 50),
                   onPressed: () {
                     player.playOrPause();
                     pokeControls();
@@ -459,7 +459,7 @@ class _HomePageState extends State<HomePage> {
                 ),
                 if (!isLive)
                   IconButton(
-                    icon: const Icon(Icons.forward_10, size: 36),
+                    icon: const Icon(Icons.forward_10, size: 32),
                     onPressed: () {
                       pokeControls();
                       player.seek(position + const Duration(seconds: 10));
@@ -482,30 +482,34 @@ class _HomePageState extends State<HomePage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ListTile(
+          dense: true,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 8),
           selected: mode == m && selectedCategory == null,
           selectedTileColor: Colors.blue,
           leading: Icon(
             sectionIcons[m],
+            size: 20,
             color: m == 3 ? Colors.amber : null,
           ),
           title: Text(
             sectionNames[m],
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
           ),
           trailing: m == 3
               ? null
-              : Icon(isOpen ? Icons.expand_less : Icons.expand_more),
+              : Icon(isOpen ? Icons.expand_less : Icons.expand_more, size: 18),
           onTap: () => switchMode(m),
         ),
         if (isOpen && m != 3)
           ...cats.map(
             (cat) => Padding(
-              padding: const EdgeInsets.only(right: 24),
+              padding: const EdgeInsets.only(right: 16),
               child: ListTile(
                 dense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                 selected: mode == m && selectedCategory == cat,
                 selectedTileColor: Colors.blueGrey,
-                title: Text(cat, maxLines: 1),
+                title: Text(cat, maxLines: 1, style: const TextStyle(fontSize: 12)),
                 onTap: () => setState(() {
                   mode = m;
                   episodesTitle = null;
@@ -521,13 +525,13 @@ class _HomePageState extends State<HomePage> {
 
   Widget sectionsPanel() {
     return Container(
-      width: 240,
+      width: 160,
       color: const Color(0xFF1E293B),
       child: Column(
         children: [
           const Padding(
-            padding: EdgeInsets.all(12),
-            child: Text('TiviClone', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+            padding: EdgeInsets.all(8),
+            child: Text('TiviClone', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           ),
           Expanded(
             child: SingleChildScrollView(
@@ -542,10 +546,10 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(8),
             child: ElevatedButton(
               onPressed: showAddDialog,
-              child: const Text('+ إضافة Playlist'),
+              child: const Text('+ Playlist', style: TextStyle(fontSize: 13)),
             ),
           ),
         ],
@@ -555,24 +559,27 @@ class _HomePageState extends State<HomePage> {
 
   Widget listPanel(List<Channel> filtered) {
     return Container(
-      width: 320,
+      width: 250,
       color: const Color(0xFF0F172A),
       child: Column(
         children: [
           if (episodesTitle != null)
             ListTile(
-              leading: const Icon(Icons.arrow_back),
-              title: Text(episodesTitle!, maxLines: 1),
-              subtitle: const Text('رجوع للمسلسلات'),
+              dense: true,
+              leading: const Icon(Icons.arrow_back, size: 18),
+              title: Text(episodesTitle!, maxLines: 1, style: const TextStyle(fontSize: 13)),
+              subtitle: const Text('رجوع للمسلسلات', style: TextStyle(fontSize: 11)),
               onTap: () => switchMode(2),
             ),
           Padding(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(6),
             child: TextField(
+              style: const TextStyle(fontSize: 13),
               decoration: const InputDecoration(
                 hintText: 'ابحث...',
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: Icon(Icons.search, size: 18),
                 border: OutlineInputBorder(),
+                isDense: true,
               ),
               onChanged: (v) => setState(() => query = v),
             ),
@@ -588,14 +595,17 @@ class _HomePageState extends State<HomePage> {
                           final ch = filtered[i];
                           final isFav = favorites.contains(ch.url);
                           return ListTile(
+                            dense: true,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 6),
                             leading: ch.logo.isNotEmpty
-                                ? Image.network(ch.logo, width: 50, height: 50, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.tv))
-                                : const Icon(Icons.tv),
-                            title: Text(ch.name, maxLines: 2),
-                            subtitle: Text(ch.group),
+                                ? Image.network(ch.logo, width: 36, height: 36, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.tv, size: 20))
+                                : const Icon(Icons.tv, size: 20),
+                            title: Text(ch.name, maxLines: 1, style: const TextStyle(fontSize: 13)),
+                            subtitle: Text(ch.group, maxLines: 1, style: const TextStyle(fontSize: 10)),
                             trailing: IconButton(
                               icon: Icon(
                                 isFav ? Icons.star : Icons.star_border,
+                                size: 18,
                                 color: isFav ? Colors.amber : Colors.grey,
                               ),
                               onPressed: () => toggleFavorite(ch),
@@ -636,11 +646,11 @@ class _HomePageState extends State<HomePage> {
                     right: 0,
                     bottom: 0,
                     child: Container(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(10),
                       color: Colors.black54,
                       child: Text(
                         '${current!.name}\n$playerStatus\nدوس على الصورة لملء الشاشة',
-                        style: const TextStyle(fontSize: 18),
+                        style: const TextStyle(fontSize: 13),
                       ),
                     ),
                   ),
