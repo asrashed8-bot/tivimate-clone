@@ -387,11 +387,8 @@ class _HomePageState extends State<HomePage> {
       child: Container(
         color: Colors.black,
         child: current == null
-            ? const Padding(
-                padding: EdgeInsets.only(left: 560),
-                child: Center(
-                  child: Text('اختر قناة أو فيلم للتشغيل', style: TextStyle(fontSize: 22)),
-                ),
+            ? const Center(
+                child: Text('اختر قناة أو فيلم للتشغيل', style: TextStyle(fontSize: 22)),
               )
             : Video(controller: controller, controls: NoVideoControls),
       ),
@@ -522,97 +519,95 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget panels(List<Channel> filtered) {
-    return Row(
-      children: [
-        Container(
-          width: 240,
-          color: const Color(0xFF1E293B),
-          child: Column(
-            children: [
-              const Padding(
-                padding: EdgeInsets.all(12),
-                child: Text('TiviClone', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      sectionBlock(0),
-                      sectionBlock(1),
-                      sectionBlock(2),
-                      sectionBlock(3),
-                    ],
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: ElevatedButton(
-                  onPressed: showAddDialog,
-                  child: const Text('+ إضافة Playlist'),
-                ),
-              ),
-            ],
+  Widget sectionsPanel() {
+    return Container(
+      width: 240,
+      color: const Color(0xFF1E293B),
+      child: Column(
+        children: [
+          const Padding(
+            padding: EdgeInsets.all(12),
+            child: Text('TiviClone', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
           ),
-        ),
-        Container(
-          width: 320,
-          color: const Color(0xFF0F172A),
-          child: Column(
-            children: [
-              if (episodesTitle != null)
-                ListTile(
-                  leading: const Icon(Icons.arrow_back),
-                  title: Text(episodesTitle!, maxLines: 1),
-                  subtitle: const Text('رجوع للمسلسلات'),
-                  onTap: () => switchMode(2),
-                ),
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: TextField(
-                  decoration: const InputDecoration(
-                    hintText: 'ابحث...',
-                    prefixIcon: Icon(Icons.search),
-                    border: OutlineInputBorder(),
-                  ),
-                  onChanged: (v) => setState(() => query = v),
-                ),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  sectionBlock(0),
+                  sectionBlock(1),
+                  sectionBlock(2),
+                  sectionBlock(3),
+                ],
               ),
-              Expanded(
-                child: loading
-                    ? const Center(child: CircularProgressIndicator())
-                    : filtered.isEmpty
-                        ? const Center(child: Text('مفيش محتويات هنا'))
-                        : ListView.builder(
-                            itemCount: filtered.length,
-                            itemBuilder: (_, i) {
-                              final ch = filtered[i];
-                              final isFav = favorites.contains(ch.url);
-                              return ListTile(
-                                leading: ch.logo.isNotEmpty
-                                    ? Image.network(ch.logo, width: 50, height: 50, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.tv))
-                                    : const Icon(Icons.tv),
-                                title: Text(ch.name, maxLines: 2),
-                                subtitle: Text(ch.group),
-                                trailing: IconButton(
-                                  icon: Icon(
-                                    isFav ? Icons.star : Icons.star_border,
-                                    color: isFav ? Colors.amber : Colors.grey,
-                                  ),
-                                  onPressed: () => toggleFavorite(ch),
-                                ),
-                                selected: current?.url == ch.url,
-                                onTap: () => play(ch),
-                              );
-                            },
-                          ),
-              ),
-            ],
+            ),
           ),
-        ),
-        const Expanded(child: SizedBox.shrink()),
-      ],
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: ElevatedButton(
+              onPressed: showAddDialog,
+              child: const Text('+ إضافة Playlist'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget listPanel(List<Channel> filtered) {
+    return Container(
+      width: 320,
+      color: const Color(0xFF0F172A),
+      child: Column(
+        children: [
+          if (episodesTitle != null)
+            ListTile(
+              leading: const Icon(Icons.arrow_back),
+              title: Text(episodesTitle!, maxLines: 1),
+              subtitle: const Text('رجوع للمسلسلات'),
+              onTap: () => switchMode(2),
+            ),
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: TextField(
+              decoration: const InputDecoration(
+                hintText: 'ابحث...',
+                prefixIcon: Icon(Icons.search),
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (v) => setState(() => query = v),
+            ),
+          ),
+          Expanded(
+            child: loading
+                ? const Center(child: CircularProgressIndicator())
+                : filtered.isEmpty
+                    ? const Center(child: Text('مفيش محتويات هنا'))
+                    : ListView.builder(
+                        itemCount: filtered.length,
+                        itemBuilder: (_, i) {
+                          final ch = filtered[i];
+                          final isFav = favorites.contains(ch.url);
+                          return ListTile(
+                            leading: ch.logo.isNotEmpty
+                                ? Image.network(ch.logo, width: 50, height: 50, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.tv))
+                                : const Icon(Icons.tv),
+                            title: Text(ch.name, maxLines: 2),
+                            subtitle: Text(ch.group),
+                            trailing: IconButton(
+                              icon: Icon(
+                                isFav ? Icons.star : Icons.star_border,
+                                color: isFav ? Colors.amber : Colors.grey,
+                              ),
+                              onPressed: () => toggleFavorite(ch),
+                            ),
+                            selected: current?.url == ch.url,
+                            onTap: () => play(ch),
+                          );
+                        },
+                      ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -627,26 +622,32 @@ class _HomePageState extends State<HomePage> {
           .toList();
     }
     return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
+      body: Row(
         children: [
-          Positioned.fill(child: videoLayer()),
-          if (!fullscreen) Positioned.fill(child: panels(filtered)),
-          if (!fullscreen && current != null)
-            Positioned(
-              left: 560,
-              right: 0,
-              bottom: 0,
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                color: Colors.black54,
-                child: Text(
-                  '${current!.name}\n$playerStatus\nدوس على الصورة لملء الشاشة',
-                  style: const TextStyle(fontSize: 18),
-                ),
-              ),
+          if (!fullscreen) sectionsPanel(),
+          if (!fullscreen) listPanel(filtered),
+          Expanded(
+            child: Stack(
+              children: [
+                Positioned.fill(child: videoLayer()),
+                if (!fullscreen && current != null)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      color: Colors.black54,
+                      child: Text(
+                        '${current!.name}\n$playerStatus\nدوس على الصورة لملء الشاشة',
+                        style: const TextStyle(fontSize: 18),
+                      ),
+                    ),
+                  ),
+                controlsOverlay(),
+              ],
             ),
-          controlsOverlay(),
+          ),
         ],
       ),
     );
