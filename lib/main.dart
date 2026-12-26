@@ -402,6 +402,22 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  Widget backButton() {
+    if (!fullscreen) return const SizedBox.shrink();
+    return Positioned(
+      top: 12,
+      left: 12,
+      child: Material(
+        color: Colors.black54,
+        shape: const CircleBorder(),
+        child: IconButton(
+          icon: const Icon(Icons.arrow_back, size: 30, color: Colors.white),
+          onPressed: () => setState(() => fullscreen = false),
+        ),
+      ),
+    );
+  }
+
   Widget controlsOverlay() {
     if (!fullscreen || !showControls) return const SizedBox.shrink();
     final maxSec = duration.inSeconds.toDouble();
@@ -418,12 +434,9 @@ class _HomePageState extends State<HomePage> {
           children: [
             Row(
               children: [
+                const SizedBox(width: 56),
                 Expanded(
                   child: Text(current?.name ?? '', maxLines: 1, style: const TextStyle(fontSize: 16)),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.fullscreen_exit, size: 28),
-                  onPressed: () => setState(() => fullscreen = false),
                 ),
               ],
             ),
@@ -638,35 +651,50 @@ class _HomePageState extends State<HomePage> {
           .where((e) => e.name.toLowerCase().contains(query.toLowerCase()))
           .toList();
     }
-    return Scaffold(
-      body: Row(
-        children: [
-          if (!fullscreen) sectionsPanel(w),
-          if (!fullscreen) listPanel(w, filtered),
-          Expanded(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                videoLayer(),
-                if (!fullscreen && current != null)
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      color: Colors.black54,
-                      child: Text(
-                        '${current!.name}\n$playerStatus\nدوس على الصورة لملء الشاشة',
-                        style: const TextStyle(fontSize: 13),
+    // ignore: deprecated_member_use
+    return WillPopScope(
+      onWillPop: () async {
+        if (fullscreen) {
+          setState(() => fullscreen = false);
+          return false;
+        }
+        if (episodesTitle != null) {
+          switchMode(2);
+          return false;
+        }
+        return true;
+      },
+      child: Scaffold(
+        body: Row(
+          children: [
+            if (!fullscreen) sectionsPanel(w),
+            if (!fullscreen) listPanel(w, filtered),
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  videoLayer(),
+                  if (!fullscreen && current != null)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        color: Colors.black54,
+                        child: Text(
+                          '${current!.name}\n$playerStatus\nدوس على الصورة لملء الشاشة',
+                          style: const TextStyle(fontSize: 13),
+                        ),
                       ),
                     ),
-                  ),
-                controlsOverlay(),
-              ],
+                  controlsOverlay(),
+                  backButton(),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
