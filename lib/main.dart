@@ -60,6 +60,13 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark().copyWith(scaffoldBackgroundColor: const Color(0xFF0F172A)),
+      builder: (context, child) {
+        final mq = MediaQuery.of(context);
+        return MediaQuery(
+          data: mq.copyWith(textScaler: const TextScaler.linear(1.0)),
+          child: child!,
+        );
+      },
       home: const HomePage(),
     );
   }
@@ -493,11 +500,10 @@ class _HomePageState extends State<HomePage> {
           ),
           title: Text(
             sectionNames[m],
+            maxLines: 1,
+            softWrap: false,
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
           ),
-          trailing: m == 3
-              ? null
-              : Icon(isOpen ? Icons.expand_less : Icons.expand_more, size: 18),
           onTap: () => switchMode(m),
         ),
         if (isOpen && m != 3)
@@ -523,9 +529,9 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget sectionsPanel() {
+  Widget sectionsPanel(double w) {
     return Container(
-      width: 160,
+      width: w * 0.18,
       color: const Color(0xFF1E293B),
       child: Column(
         children: [
@@ -557,9 +563,9 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget listPanel(List<Channel> filtered) {
+  Widget listPanel(double w, List<Channel> filtered) {
     return Container(
-      width: 250,
+      width: w * 0.34,
       color: const Color(0xFF0F172A),
       child: Column(
         children: [
@@ -623,6 +629,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final w = MediaQuery.of(context).size.width;
     var filtered = selectedCategory == null
         ? channels
         : channels.where((e) => e.group == selectedCategory).toList();
@@ -634,12 +641,13 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       body: Row(
         children: [
-          if (!fullscreen) sectionsPanel(),
-          if (!fullscreen) listPanel(filtered),
+          if (!fullscreen) sectionsPanel(w),
+          if (!fullscreen) listPanel(w, filtered),
           Expanded(
             child: Stack(
+              fit: StackFit.expand,
               children: [
-                Positioned.fill(child: videoLayer()),
+                videoLayer(),
                 if (!fullscreen && current != null)
                   Positioned(
                     left: 0,
