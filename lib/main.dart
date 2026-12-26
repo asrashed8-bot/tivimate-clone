@@ -72,7 +72,6 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  // 0 مباشر، 1 أفلام، 2 مسلسلات، 3 مفضلة
   int mode = 0;
   int expanded = 0;
   final cache = <int, List<Channel>>{};
@@ -391,6 +390,7 @@ class _HomePageState extends State<HomePage> {
     if (!showControls) return const SizedBox.shrink();
     final maxSec = duration.inSeconds.toDouble();
     final posSec = position.inSeconds.toDouble().clamp(0.0, maxSec > 0 ? maxSec : 1.0).toDouble();
+    final isLive = current?.url.contains('/live/') ?? false;
     return Positioned(
       left: 0,
       right: 0,
@@ -412,7 +412,7 @@ class _HomePageState extends State<HomePage> {
                 ),
               ],
             ),
-            if (maxSec > 0)
+            if (!isLive && maxSec > 0)
               Row(
                 children: [
                   Text(fmt(position)),
@@ -434,13 +434,14 @@ class _HomePageState extends State<HomePage> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                IconButton(
-                  icon: const Icon(Icons.replay_10, size: 36),
-                  onPressed: () {
-                    pokeControls();
-                    player.seek(position - const Duration(seconds: 10));
-                  },
-                ),
+                if (!isLive)
+                  IconButton(
+                    icon: const Icon(Icons.replay_10, size: 36),
+                    onPressed: () {
+                      pokeControls();
+                      player.seek(position - const Duration(seconds: 10));
+                    },
+                  ),
                 IconButton(
                   icon: Icon(isPlaying ? Icons.pause_circle : Icons.play_circle, size: 56),
                   onPressed: () {
@@ -448,13 +449,14 @@ class _HomePageState extends State<HomePage> {
                     pokeControls();
                   },
                 ),
-                IconButton(
-                  icon: const Icon(Icons.forward_10, size: 36),
-                  onPressed: () {
-                    pokeControls();
-                    player.seek(position + const Duration(seconds: 10));
-                  },
-                ),
+                if (!isLive)
+                  IconButton(
+                    icon: const Icon(Icons.forward_10, size: 36),
+                    onPressed: () {
+                      pokeControls();
+                      player.seek(position + const Duration(seconds: 10));
+                    },
+                  ),
               ],
             ),
           ],
