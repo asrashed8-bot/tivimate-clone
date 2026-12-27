@@ -1038,17 +1038,14 @@ class _HomePageState extends State<HomePage> {
               Navigator.pop(ctx);
               showFormDialog('m3u');
             }),
-          ],
-        ),
-        actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx),
               child: const Text('إلغاء')),
         ],
       ),
+          )،
     );
   }
-
   void showFormDialog(String type) {
     final nameCtrl = TextEditingController();
     final urlCtrl = TextEditingController();
