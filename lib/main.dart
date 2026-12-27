@@ -974,6 +974,7 @@ class _HomePageState extends State<HomePage> {
         return true;
       },
       child: Focus(
+        autofocus: true,
         onKeyEvent: handleKey,
         child: Scaffold(
           body: Row(
