@@ -224,9 +224,24 @@ class _HomePageState extends State<HomePage> {
         return KeyEventResult.handled;
       }
     }
+    final dir = {
+      LogicalKeyboardKey.arrowDown: TraversalDirection.down,
+      LogicalKeyboardKey.arrowUp: TraversalDirection.up,
+      LogicalKeyboardKey.arrowRight: TraversalDirection.right,
+      LogicalKeyboardKey.arrowLeft: TraversalDirection.left,
+    }[k];
+    if (dir != null) {
+      FocusManager.instance.primaryFocus?.focusInDirection(dir);
+      return KeyEventResult.handled;
+    }
+    if (k == LogicalKeyboardKey.select ||
+        k == LogicalKeyboardKey.enter) {
+      final ctx = FocusManager.instance.primaryFocus?.context;
+      if (ctx != null) Actions.maybeInvoke(ctx, const ActivateIntent());
+      return KeyEventResult.handled;
+    }
     return KeyEventResult.ignored;
   }
-
   void pokeControls() {
     setState(() => showControls = true);
     hideTimer?.cancel();
