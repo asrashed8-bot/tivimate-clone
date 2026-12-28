@@ -715,7 +715,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget controlsOverlay() {
+    Widget controlsOverlay() {
     if (fullscreen && !showControls) return const SizedBox.shrink();
     return Positioned(
       left: 0,
@@ -740,16 +740,9 @@ class _HomePageState extends State<HomePage> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                                IconButton(
-                  focusColor: Colors.orange,
-                  icon: Icon(fullscreen ? Icons.fullscreen_exit : Icons.fullscreen, size: 40),
-                  onPressed: () => setState(() => fullscreen = !fullscreen),
-                ),
                 if (!isLive)
                   IconButton(
-                    icon: const Icon(Icons.forward_10, size: 36),
-                    onPressed: () => seekBy(10),
-                  ),
+                    icon: const Icon(Icons.replay_10, size: 36),
                     onPressed: () => seekBy(-10),
                   ),
                 IconButton(
@@ -759,14 +752,14 @@ class _HomePageState extends State<HomePage> {
                     pokeControls();
                   },
                 ),
-                if (!isLive)
                 IconButton(
-                                IconButton(
                   focusColor: Colors.orange,
                   icon: Icon(fullscreen ? Icons.fullscreen_exit : Icons.fullscreen, size: 40),
                   onPressed: () => setState(() => fullscreen = !fullscreen),
                 ),
-                  icon: const Icon(Icons.forward_10, size: 36),
+                if (!isLive)
+                  IconButton(
+                    icon: const Icon(Icons.forward_10, size: 36),
                     onPressed: () => seekBy(10),
                   ),
               ],
@@ -776,7 +769,6 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
-
   Widget sectionBlock(int m) {
     final isOpen = expanded == m;
     final cats = m == 3
