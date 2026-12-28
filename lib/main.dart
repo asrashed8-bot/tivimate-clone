@@ -904,7 +904,7 @@ class _HomePageState extends State<HomePage> {
           if (episodesTitle != null)
             ListTile(
               dense: true,
-              focusColor: Colors.orange,
+              focusColor: const Color(0xFFFB923C),
               leading: const Icon(Icons.arrow_back, size: 18),
               title: Text(episodesTitle!, maxLines: 1, style: const TextStyle(fontSize: 13)),
               subtitle: const Text('رجوع للمسلسلات', style: TextStyle(fontSize: 11)),
@@ -913,6 +913,7 @@ class _HomePageState extends State<HomePage> {
           Padding(
             padding: const EdgeInsets.all(6),
             child: TextField(
+            focusNode: FocusNode(skipTraversal: true),
               style: const TextStyle(fontSize: 13),
               decoration: const InputDecoration(
                 hintText: 'ابحث...',
@@ -943,6 +944,7 @@ class _HomePageState extends State<HomePage> {
                             title: Text(ch.name, maxLines: 1, style: const TextStyle(fontSize: 13)),
                             subtitle: Text(ch.group, maxLines: 1, style: const TextStyle(fontSize: 10)),
                             trailing: IconButton(
+                            focusNode: FocusNode(skipTraversal: true),
                               icon: Icon(
                                 isFav ? Icons.star : Icons.star_border,
                                 size: 18,
