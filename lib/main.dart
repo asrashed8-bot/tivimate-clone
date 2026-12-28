@@ -231,7 +231,16 @@ class _HomePageState extends State<HomePage> {
       LogicalKeyboardKey.arrowLeft: TraversalDirection.left,
     }[k];
     if (dir != null) {
-      FocusManager.instance.primaryFocus?.focusInDirection(dir);
+            final node = FocusManager.instance.primaryFocus;
+      final moved = node?.focusInDirection(dir) ?? false;
+      if (!moved) {
+        if (dir == TraversalDirection.up ||
+            dir == TraversalDirection.left) {
+          node?.previousFocus();
+        } else {
+          node?.nextFocus();
+        }
+      }
       return KeyEventResult.handled;
     }
     if (k == LogicalKeyboardKey.select ||
