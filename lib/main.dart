@@ -715,7 +715,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-    Widget controlsOverlay() {
+      Widget controlsOverlay() {
     if (fullscreen && !showControls) return const SizedBox.shrink();
     return Positioned(
       left: 0,
@@ -742,10 +742,12 @@ class _HomePageState extends State<HomePage> {
               children: [
                 if (!isLive)
                   IconButton(
+                    focusNode: FocusNode(skipTraversal: true),
                     icon: const Icon(Icons.replay_10, size: 36),
                     onPressed: () => seekBy(-10),
                   ),
                 IconButton(
+                  focusNode: FocusNode(skipTraversal: true),
                   icon: Icon(isPlaying ? Icons.pause_circle : Icons.play_circle, size: 56),
                   onPressed: () {
                     player.playOrPause();
@@ -753,12 +755,13 @@ class _HomePageState extends State<HomePage> {
                   },
                 ),
                 IconButton(
-                  focusColor: Colors.orange,
+                  focusColor: const Color(0xFFFB923C),
                   icon: Icon(fullscreen ? Icons.fullscreen_exit : Icons.fullscreen, size: 40),
                   onPressed: () => setState(() => fullscreen = !fullscreen),
                 ),
                 if (!isLive)
                   IconButton(
+                    focusNode: FocusNode(skipTraversal: true),
                     icon: const Icon(Icons.forward_10, size: 36),
                     onPressed: () => seekBy(10),
                   ),
