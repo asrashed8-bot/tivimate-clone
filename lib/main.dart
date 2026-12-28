@@ -740,9 +740,16 @@ class _HomePageState extends State<HomePage> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
+                                IconButton(
+                  focusColor: Colors.orange,
+                  icon: Icon(fullscreen ? Icons.fullscreen_exit : Icons.fullscreen, size: 40),
+                  onPressed: () => setState(() => fullscreen = !fullscreen),
+                ),
                 if (!isLive)
                   IconButton(
-                    icon: const Icon(Icons.replay_10, size: 36),
+                    icon: const Icon(Icons.forward_10, size: 36),
+                    onPressed: () => seekBy(10),
+                  ),
                     onPressed: () => seekBy(-10),
                   ),
                 IconButton(
