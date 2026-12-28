@@ -716,7 +716,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget controlsOverlay() {
-    if (!fullscreen || !showControls) return const SizedBox.shrink();
+    if (fullscreen && !showControls) return const SizedBox.shrink();
     return Positioned(
       left: 0,
       right: 0,
@@ -753,8 +753,13 @@ class _HomePageState extends State<HomePage> {
                   },
                 ),
                 if (!isLive)
-                  IconButton(
-                    icon: const Icon(Icons.forward_10, size: 36),
+                IconButton(
+                                IconButton(
+                  focusColor: Colors.orange,
+                  icon: Icon(fullscreen ? Icons.fullscreen_exit : Icons.fullscreen, size: 40),
+                  onPressed: () => setState(() => fullscreen = !fullscreen),
+                ),
+                  icon: const Icon(Icons.forward_10, size: 36),
                     onPressed: () => seekBy(10),
                   ),
               ],
