@@ -776,7 +776,7 @@ class _HomePageState extends State<HomePage> {
         ListTile(
           dense: true,
           autofocus: m == 0,
-          focusColor: Colors.orange,
+          focusColor: const Color(0xFF7C2D12),
           contentPadding: const EdgeInsets.symmetric(horizontal: 10),
           selected: mode == m && selectedCategory == null,
           selectedTileColor: Colors.blue,
@@ -799,7 +799,7 @@ class _HomePageState extends State<HomePage> {
               padding: const EdgeInsets.only(right: 20),
               child: ListTile(
                 dense: true,
-                focusColor: Colors.orange,
+                focusColor: const Color(0xFFC2410C),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                 selected: mode == m && selectedCategory == cat,
                 selectedTileColor: Colors.blueGrey,
