@@ -1079,49 +1079,7 @@ class _HomePageState extends State<HomePage> {
           ),
     );
   }
-  void showFormDialog(String type) {
-    final nameCtrl = TextEditingController();
-    final urlCtrl = TextEditingController();
-    final userCtrl = TextEditingController();
-    final passCtrl = TextEditingController();
-    final macCtrl = TextEditingController();
-    final title = type == 'mag'
-        ? 'MAG / Stalker'
-        : type == 'xtream'
-            ? 'Xtream API'
-            : 'M3U Link';
-    Widget field(TextEditingController c, String hint,
-        {bool obscure = false, bool autofocus = false}) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: TextField(
-          controller: c,
-          obscureText: obscure,
-          autofocus: autofocus,
-          decoration: InputDecoration(
-            hintText: hint,
-            border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12)),
-          ),
-        ),
-      );
-    }
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title, textAlign: TextAlign.center),
-        content: SizedBox(
-          width: 460,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (type == 'mag') field(nameCtrl, 'Portal Name', autofocus: true),
-                if (type == 'xtream') field(nameCtrl, 'Portal Name', autofocus: true),
-                field(urlCtrl, 'Portal URL / Short Code',
-                    autofocus: type == 'm3u'),
-                if (type == 'mag') field(macCtrl, 'Mac Address'),
+  
   void showFormDialog(String type) {
     final nameCtrl = TextEditingController();
     final urlCtrl = TextEditingController();
