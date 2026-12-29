@@ -111,6 +111,7 @@ class _HomePageState extends State<HomePage> {
   bool loading = false;
   bool fullscreen = false;
   bool showControls = true;
+    final controlsFocus = FocusNode();
   bool isPlaying = false;
   double volume = 100;
   Duration position = Duration.zero;
