@@ -1122,40 +1122,94 @@ class _HomePageState extends State<HomePage> {
                 field(urlCtrl, 'Portal URL / Short Code',
                     autofocus: type == 'm3u'),
                 if (type == 'mag') field(macCtrl, 'Mac Address'),
-                if (type == 'xtream') field(userCtrl, 'Username'),
-                if (type == 'xtream')
-                  field(passCtrl, 'Password', obscure: true),
-              ],
-            ),
+  void showFormDialog(String type) {
+    final nameCtrl = TextEditingController();
+    final urlCtrl = TextEditingController();
+    final userCtrl = TextEditingController();
+    final passCtrl = TextEditingController();
+    final macCtrl = TextEditingController();
+    final title = type == 'mag'
+        ? 'MAG / Stalker'
+        : type == 'xtream'
+            ? 'Xtream API'
+            : 'M3U Link';
+    Widget field(TextEditingController c, String hint,
+        {bool obscure = false, bool autofocus = false}) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: TextField(
+          controller: c,
+          obscureText: obscure,
+          autofocus: autofocus,
+          decoration: InputDecoration(
+            hintText: hint,
+            border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12)),
           ),
         ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('إلغاء')),
-          ElevatedButton(
-            onPressed: () async {
-              final url = urlCtrl.text.trim();
-              if (url.isEmpty) return;
-              var name = nameCtrl.text.trim();
-              if (name.isEmpty) {
-                name = Uri.tryParse(
-                            url.startsWith('http') ? url : 'http://$url')
-                        ?.host ??
-                    'Playlist';
-              }
-              final p = Playlist(name, type, url,
-                  username: userCtrl.text.trim(),
-                  password: passCtrl.text.trim(),
-                  mac: macCtrl.text.trim());
-              setState(() => playlists.add(p));
-              Navigator.pop(ctx);
-              await loadPlaylist(playlists.length - 1);
-            },
-            child: const Text('LOGIN'),
+      );
+    }
+
+    showDialog(
+      context: context,
+      builder: (ctx) => Focus(
+        onKeyEvent: (node, event) {
+          if (event is! KeyDownEvent) return KeyEventResult.ignored;
+          if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+            FocusScope.of(ctx).nextFocus();
+            return KeyEventResult.handled;
+          }
+          if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+            FocusScope.of(ctx).previousFocus();
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        },
+        child: AlertDialog(
+          title: Text(title, textAlign: TextAlign.center),
+          content: SizedBox(
+            width: 460,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  field(nameCtrl, 'Portal Name', autofocus: true),
+                  field(urlCtrl, 'Portal URL / Short Code'),
+                  if (type == 'mag') field(macCtrl, 'Mac Address'),
+                  if (type == 'xtream') field(userCtrl, 'Username'),
+                  if (type == 'xtream')
+                    field(passCtrl, 'Password', obscure: true),
+                ],
+              ),
+            ),
           ),
-        ],
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('إلغاء')),
+            ElevatedButton(
+              onPressed: () async {
+                final url = urlCtrl.text.trim();
+                if (url.isEmpty) return;
+                var name = nameCtrl.text.trim();
+                if (name.isEmpty) {
+                  name = Uri.tryParse(
+                              url.startsWith('http') ? url : 'http://$url')
+                          ?.host ??
+                      'Playlist';
+                }
+                final p = Playlist(name, type, url,
+                    username: userCtrl.text.trim(),
+                    password: passCtrl.text.trim(),
+                    mac: macCtrl.text.trim());
+                setState(() => playlists.add(p));
+                Navigator.pop(ctx);
+                await loadPlaylist(playlists.length - 1);
+              },
+              child: const Text('LOGIN'),
+            ),
+          ],
+        ),
       ),
     );
   }
-}
