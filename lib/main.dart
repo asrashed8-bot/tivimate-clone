@@ -182,7 +182,10 @@ class _HomePageState extends State<HomePage> {
   }
 
     KeyEventResult handleKey(FocusNode node, KeyEvent event) {
-    if (event is KeyRepeatEvent) {
+      if (!(ModalRoute.of(context)?.isCurrent ?? true)) {
+      return KeyEventResult.ignored;
+    }
+      if (event is KeyRepeatEvent) {
       if (fullscreen &&
           (event.logicalKey == LogicalKeyboardKey.select ||
               event.logicalKey == LogicalKeyboardKey.enter)) {
