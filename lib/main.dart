@@ -716,7 +716,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-      Widget controlsOverlay() {
+   Widget controlsOverlay() {
     if (fullscreen && !showControls) return const SizedBox.shrink();
     return Positioned(
       left: 0,
@@ -732,7 +732,8 @@ class _HomePageState extends State<HomePage> {
               children: [
                 const SizedBox(width: 56),
                 Expanded(
-                  child: Text(current?.name ?? '', maxLines: 1, style: const TextStyle(fontSize: 16)),
+                  child: Text(current?.name ?? '',
+                      maxLines: 1, style: const TextStyle(fontSize: 16)),
                 ),
                 if (!isLive && duration > Duration.zero)
                   Text('${fmt(position)} / ${fmt(duration)}'),
@@ -743,13 +744,16 @@ class _HomePageState extends State<HomePage> {
               children: [
                 if (!isLive)
                   IconButton(
-                    focusNode: FocusNode(skipTraversal: true),
+                    focusColor: const Color(0xFFFB923C),
                     icon: const Icon(Icons.replay_10, size: 36),
                     onPressed: () => seekBy(-10),
                   ),
                 IconButton(
-                  focusNode: FocusNode(skipTraversal: true),
-                  icon: Icon(isPlaying ? Icons.pause_circle : Icons.play_circle, size: 56),
+                  focusNode: controlsFocus,
+                  focusColor: const Color(0xFFFB923C),
+                  icon: Icon(
+                      isPlaying ? Icons.pause_circle : Icons.play_circle,
+                      size: 56),
                   onPressed: () {
                     player.playOrPause();
                     pokeControls();
@@ -757,12 +761,22 @@ class _HomePageState extends State<HomePage> {
                 ),
                 IconButton(
                   focusColor: const Color(0xFFFB923C),
-                  icon: Icon(fullscreen ? Icons.fullscreen_exit : Icons.fullscreen, size: 40),
-                  onPressed: () => setState(() => fullscreen = !fullscreen),
+                  icon: Icon(
+                      fullscreen ? Icons.fullscreen_exit : Icons.fullscreen,
+                      size: 40),
+                  onPressed: () => setState(() {
+                    fullscreen = !fullscreen;
+                    if (fullscreen) showControls = false;
+                  }),
+                ),
+                IconButton(
+                  focusColor: const Color(0xFFFB923C),
+                  icon: const Icon(Icons.grid_view, size: 36),
+                  onPressed: () => showMultiViewDialog(),
                 ),
                 if (!isLive)
                   IconButton(
-                    focusNode: FocusNode(skipTraversal: true),
+                    focusColor: const Color(0xFFFB923C),
                     icon: const Icon(Icons.forward_10, size: 36),
                     onPressed: () => seekBy(10),
                   ),
@@ -770,6 +784,22 @@ class _HomePageState extends State<HomePage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  void showMultiViewDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('الشاشات المتعددة', textAlign: TextAlign.center),
+        content:
+            const Text('هنفعّل شاشتين الأول ونجرب الأداء، وبعدين 4 شاشات.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('تمام')),
+        ],
       ),
     );
   }
