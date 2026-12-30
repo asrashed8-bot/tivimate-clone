@@ -1068,7 +1068,7 @@ class _HomePageState extends State<HomePage> {
         children: [
           if (episodesTitle != null)
             ListTile(
-              9autofocus: i == 0,
+              autofocus: i == 0,
               dense: true,
               focusColor: const Color(0xFFFB923C),
               leading: const Icon(Icons.arrow_back, size: 18),
