@@ -691,7 +691,7 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-       Widget videoLayer() {
+         Widget videoLayer() {
     return GestureDetector(
       onTap: () {
         if (current == null) return;
@@ -715,7 +715,52 @@ class _HomePageState extends State<HomePage> {
             ? const Center(
                 child: Text('اختر قناة أو فيلم', style: TextStyle(fontSize: 16)),
               )
-            : Video(controller: controller, controls: NoVideoControls),
+            : !multi
+                ? Video(controller: controller, controls: NoVideoControls)
+                : Row(
+                    children: [
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () {
+                            setState(() => multiFocus = 0);
+                            player.setVolume(volume);
+                            player2.setVolume(0);
+                          },
+                          onLongPress: pokeControls,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: multiFocus == 0 ? Colors.blue : Colors.transparent,
+                                width: 2,
+                              ),
+                            ),
+                            child: Video(controller: controller, controls: NoVideoControls),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () {
+                            setState(() => multiFocus = 1);
+                            player.setVolume(0);
+                            player2.setVolume(volume);
+                          },
+                          onLongPress: pokeControls,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: multiFocus == 1 ? Colors.blue : Colors.transparent,
+                                width: 2,
+                              ),
+                            ),
+                            child: current2 == null
+                                ? const Center(child: Text('اختر قناة تانية'))
+                                : Video(controller: controller2, controls: NoVideoControls),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
       ),
     );
   }
