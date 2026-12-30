@@ -916,6 +916,7 @@ class _HomePageState extends State<HomePage> {
                     child: ListView.builder(
                       itemCount: list.length,
                       itemBuilder: (_, i) => ListTile(
+                        autofocus: i == 0,
                         title: Text(list[i].name),
                         onTap: () {
                           Navigator.pop(ctx);
@@ -1068,7 +1069,6 @@ class _HomePageState extends State<HomePage> {
         children: [
           if (episodesTitle != null)
             ListTile(
-              autofocus: i == 0,
               dense: true,
               focusColor: const Color(0xFFFB923C),
               leading: const Icon(Icons.arrow_back, size: 18),
