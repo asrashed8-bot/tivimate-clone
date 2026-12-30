@@ -895,7 +895,10 @@ class _HomePageState extends State<HomePage> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) {
           final list = channels
-              .where((c) => q.isEmpty || c.name.contains(q))
+            .where((c) =>
+                  !c.name.contains('NO EVENT') &&
+                  !c.name.startsWith('#') &&
+                  (q.isEmpty || c.name.contains(q)))
               .take(200)
               .toList();
           return AlertDialog(
@@ -906,7 +909,6 @@ class _HomePageState extends State<HomePage> {
               child: Column(
                 children: [
                   TextField(
-                    autofocus: true,
                     decoration: const InputDecoration(hintText: 'ابحث'),
                     onChanged: (v) => setLocal(() => q = v),
                   ),
@@ -1066,6 +1068,7 @@ class _HomePageState extends State<HomePage> {
         children: [
           if (episodesTitle != null)
             ListTile(
+              9autofocus: i == 0,
               dense: true,
               focusColor: const Color(0xFFFB923C),
               leading: const Icon(Icons.arrow_back, size: 18),
