@@ -687,7 +687,7 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-  Widget videoLayer() {
+   Widget videoLayer() {
     return GestureDetector(
       onTap: () {
         if (current == null) return;
@@ -710,7 +710,6 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
-
   Widget backButton() {
     if (!fullscreen) return const SizedBox.shrink();
     return Positioned(
