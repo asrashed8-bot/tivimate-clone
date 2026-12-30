@@ -687,18 +687,23 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-   Widget videoLayer() {
+       Widget videoLayer() {
     return GestureDetector(
       onTap: () {
         if (current == null) return;
         if (!fullscreen) {
-          setState(() => fullscreen = true);
-          pokeControls();
+          setState(() {
+            fullscreen = true;
+            showControls = false;
+          });
         } else if (showControls) {
           setState(() => showControls = false);
-        } else {
-          pokeControls();
         }
+      },
+      onLongPress: () {
+        if (current == null) return;
+        if (!fullscreen) setState(() => fullscreen = true);
+        pokeControls();
       },
       child: Container(
         color: Colors.black,
