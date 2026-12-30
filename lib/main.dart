@@ -852,18 +852,80 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  void showMultiViewDialog() {
+    void showMultiViewDialog() {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('الشاشات المتعددة', textAlign: TextAlign.center),
-        content:
-            const Text('هنفعّل شاشتين الأول ونجرب الأداء، وبعدين 4 شاشات.'),
+        content: const Text('اختار عدد الشاشات'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('تمام')),
+            onPressed: () {
+              Navigator.pop(ctx);
+              setState(() {
+                multi = false;
+                current2 = null;
+                multiFocus = 0;
+              });
+              player2.stop();
+              player.setVolume(volume);
+            },
+            child: const Text('شاشة واحدة'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              setState(() => multi = true);
+              pickSecondChannel();
+            },
+            child: const Text('شاشتين'),
+          ),
         ],
+      ),
+    );
+  }
+
+  void pickSecondChannel() {
+    var q = '';
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) {
+          final list = channels
+              .where((c) => q.isEmpty || c.name.contains(q))
+              .take(200)
+              .toList();
+          return AlertDialog(
+            title: const Text('القناة التانية'),
+            content: SizedBox(
+              width: 400,
+              height: 420,
+              child: Column(
+                children: [
+                  TextField(
+                    autofocus: true,
+                    decoration: const InputDecoration(hintText: 'ابحث'),
+                    onChanged: (v) => setLocal(() => q = v),
+                  ),
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: list.length,
+                      itemBuilder: (_, i) => ListTile(
+                        title: Text(list[i].name),
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          setState(() => current2 = list[i]);
+                          player2.open(Media(list[i].url));
+                          player2.setVolume(multiFocus == 1 ? volume : 0);
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
