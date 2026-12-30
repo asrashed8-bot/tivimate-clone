@@ -126,7 +126,11 @@ class _HomePageState extends State<HomePage> {
   late final player = Player();
   late final controller = VideoController(player);
   Channel? current;
-
+  late final player2 = Player();
+  late final controller2 = VideoController(player2);
+  Channel? current2;
+  bool multi = false;
+  int multiFocus = 0;
   static const sectionNames = ['المباشر', 'الأفلام', 'المسلسلات', 'المفضلة'];
   static const sectionIcons = [
     Icons.live_tv,
