@@ -177,12 +177,25 @@ class _HomePageState extends State<HomePage> {
     await player.play();
   }
 
-  KeyEventResult handleKey(FocusNode node, KeyEvent event) {
+    KeyEventResult handleKey(FocusNode node, KeyEvent event) {
+    if (event is KeyRepeatEvent) {
+      if (fullscreen &&
+          (event.logicalKey == LogicalKeyboardKey.select ||
+              event.logicalKey == LogicalKeyboardKey.enter)) {
+        pokeControls();
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    }
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final k = event.logicalKey;
     if (k == LogicalKeyboardKey.goBack ||
         k == LogicalKeyboardKey.browserBack ||
         k == LogicalKeyboardKey.escape) {
+      if (fullscreen && showControls) {
+        setState(() => showControls = false);
+        return KeyEventResult.handled;
+      }
       if (fullscreen) {
         setState(() => fullscreen = false);
         return KeyEventResult.handled;
@@ -194,27 +207,25 @@ class _HomePageState extends State<HomePage> {
       return KeyEventResult.ignored;
     }
     if (fullscreen) {
-      if (k == LogicalKeyboardKey.select ||
-          k == LogicalKeyboardKey.enter ||
-          k == LogicalKeyboardKey.space) {
-        if (showControls) player.playOrPause();
-        pokeControls();
+      if ((k == LogicalKeyboardKey.select ||
+              k == LogicalKeyboardKey.enter) &&
+          !showControls) {
         return KeyEventResult.handled;
       }
-      if (!isLive && k == LogicalKeyboardKey.arrowRight) {
+      if (!showControls && !isLive && k == LogicalKeyboardKey.arrowRight) {
         seekBy(10);
         return KeyEventResult.handled;
       }
-      if (!isLive && k == LogicalKeyboardKey.arrowLeft) {
+      if (!showControls && !isLive && k == LogicalKeyboardKey.arrowLeft) {
         seekBy(-10);
         return KeyEventResult.handled;
       }
-      if (k == LogicalKeyboardKey.arrowUp) {
+      if (!showControls && k == LogicalKeyboardKey.arrowUp) {
         volume = (volume + 10).clamp(0, 100);
         player.setVolume(volume);
         return KeyEventResult.handled;
       }
-      if (k == LogicalKeyboardKey.arrowDown) {
+      if (!showControls && k == LogicalKeyboardKey.arrowDown) {
         volume = (volume - 10).clamp(0, 100);
         player.setVolume(volume);
         return KeyEventResult.handled;
@@ -232,7 +243,7 @@ class _HomePageState extends State<HomePage> {
       LogicalKeyboardKey.arrowLeft: TraversalDirection.left,
     }[k];
     if (dir != null) {
-            final node = FocusManager.instance.primaryFocus;
+      final node = FocusManager.instance.primaryFocus;
       final moved = node?.focusInDirection(dir) ?? false;
       if (!moved) {
         if (dir == TraversalDirection.up ||
@@ -242,10 +253,10 @@ class _HomePageState extends State<HomePage> {
           node?.nextFocus();
         }
       }
+      if (fullscreen && showControls) pokeControls();
       return KeyEventResult.handled;
     }
-    if (k == LogicalKeyboardKey.select ||
-        k == LogicalKeyboardKey.enter) {
+    if (k == LogicalKeyboardKey.select || k == LogicalKeyboardKey.enter) {
       final ctx = FocusManager.instance.primaryFocus?.context;
       if (ctx != null) Actions.maybeInvoke(ctx, const ActivateIntent());
       return KeyEventResult.handled;
