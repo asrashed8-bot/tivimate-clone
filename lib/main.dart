@@ -959,7 +959,7 @@ class _HomePageState extends State<HomePage> {
         ListTile(
           dense: true,
           autofocus: m == 0,
-          focusColor: const Color(0xFF7C2D12),
+          focusColor: const Color(0xFFFF6D00),
           contentPadding: const EdgeInsets.symmetric(horizontal: 10),
           selected: mode == m && selectedCategory == null,
           selectedTileColor: Colors.blue,
@@ -982,10 +982,10 @@ class _HomePageState extends State<HomePage> {
               padding: const EdgeInsets.only(right: 20),
               child: ListTile(
                 dense: true,
-                focusColor: const Color(0xFFC2410C),
+                focusColor: const Color(0xFFFF6D00),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                 selected: mode == m && selectedCategory == cat,
-                selectedTileColor: Colors.blueGrey,
+                selectedTileColor: Colors.blue,
                 title: Text(cat, maxLines: 1, style: const TextStyle(fontSize: 13)),
                 onTap: () => setState(() {
                   mode = m;
@@ -1115,6 +1115,8 @@ class _HomePageState extends State<HomePage> {
                           final isFav = favorites.contains(ch.url);
                           return ListTile(
                             dense: true,
+                    selected: current?.name == ch.name,
+                    selectedTileColor: Colors.blue,
                             focusColor: Colors.orange,
                             contentPadding: const EdgeInsets.symmetric(horizontal: 6),
                             leading: ch.logo.isNotEmpty
