@@ -1115,8 +1115,6 @@ class _HomePageState extends State<HomePage> {
                           final isFav = favorites.contains(ch.url);
                           return ListTile(
                             dense: true,
-                    selected: current?.name == ch.name,
-                    selectedTileColor: Colors.blue,
                             focusColor: Colors.orange,
                             contentPadding: const EdgeInsets.symmetric(horizontal: 6),
                             leading: ch.logo.isNotEmpty
