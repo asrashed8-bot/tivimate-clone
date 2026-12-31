@@ -230,17 +230,29 @@ class _HomePageState extends State<HomePage> {
       }
       if (!showControls && k == LogicalKeyboardKey.arrowUp) {
         volume = (volume + 10).clamp(0, 100);
-        player.setVolume(volume);
+        activePlayer.setVolume(volume);
         return KeyEventResult.handled;
       }
       if (!showControls && k == LogicalKeyboardKey.arrowDown) {
         volume = (volume - 10).clamp(0, 100);
-        player.setVolume(volume);
+        activePlayer.setVolume(volume);
         return KeyEventResult.handled;
       }
       if (k == LogicalKeyboardKey.mediaPlayPause) {
-        player.playOrPause();
+        activePlayer.playOrPause();
         pokeControls();
+        return KeyEventResult.handled;
+      }
+        if (!showControls && current2 != null && k == LogicalKeyboardKey.arrowRight) {
+        setState(() => multiFocus = 1);
+        player.setVolume(0);
+        player2.setVolume(volume);
+        return KeyEventResult.handled;
+      }
+      if (!showControls && current2 != null && k == LogicalKeyboardKey.arrowLeft) {
+        setState(() => multiFocus = 0);
+        player2.setVolume(0);
+        player.setVolume(volume);
         return KeyEventResult.handled;
       }
     }
