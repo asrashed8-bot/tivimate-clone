@@ -214,6 +214,7 @@ class _HomePageState extends State<HomePage> {
       return KeyEventResult.ignored;
     }
     if (fullscreen) {
+            final activePlayer = multiFocus == 1 ? player2 : player;
       if ((k == LogicalKeyboardKey.select ||
               k == LogicalKeyboardKey.enter) &&
           !showControls) {
