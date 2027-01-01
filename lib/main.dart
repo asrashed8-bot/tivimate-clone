@@ -731,8 +731,8 @@ class _HomePageState extends State<HomePage> {
             ? const Center(
                 child: Text('اختر قناة أو فيلم', style: TextStyle(fontSize: 16)),
               )
-            : !multi
-                ? Video(controller: controller, controls: NoVideoControls)
+                : !multi || fullscreen
+                ? Video(controller: multi && multiFocus == 1 && current2 != null ? controller2 : controller, controls: NoVideoControls)
                 : Row(
                     children: [
                       Expanded(
