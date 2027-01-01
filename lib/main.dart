@@ -581,7 +581,7 @@ class _HomePageState extends State<HomePage> {
           expanded = 0;
           channels = list;
         });
-      } catch (e) {
+      } catch (e) {٨
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('خطأ: $e'), duration: const Duration(seconds: 8)),
@@ -986,57 +986,91 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
-  Widget sectionBlock(int m) {
+  int? _focusedSection;
+  String? _focusedCat;
+    Widget sectionBlock(int m) {
     final isOpen = expanded == m;
     final cats = m == 3
         ? <String>[]
         : (cache[m]?.map((e) => e.group).toSet().toList() ?? <String>[]);
+    const hi = Color(0xFFB388FF);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ListTile(
-          dense: true,
-          autofocus: m == 0,
-          focusColor: const Color(0xFFFF6D00),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 10),
-          selected: mode == m && selectedCategory == null,
-          selectedTileColor: Colors.blue,
-          leading: Icon(
-            sectionIcons[m],
-            size: 22,
-            color: m == 3 ? Colors.amber : null,
-          ),
-          title: Text(
-            sectionNames[m],
-            maxLines: 1,
-            softWrap: false,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-          ),
-          onTap: () => switchMode(m),
-        ),
-        if (isOpen && m != 3)
-          ...cats.map(
-            (cat) => Padding(
-              padding: const EdgeInsets.only(right: 20),
-              child: ListTile(
-                dense: true,
-                focusColor: const Color(0xFFFF6D00),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                selected: mode == m && selectedCategory == cat,
-                selectedTileColor: Colors.blue,
-                title: Text(cat, maxLines: 1, style: const TextStyle(fontSize: 13)),
-                onTap: () => setState(() {
-                  mode = m;
-                  episodesTitle = null;
-                  channels = cache[m] ?? [];
-                  selectedCategory = cat;
-                }),
+        Focus(
+          canRequestFocus: false,
+          onFocusChange: (f) =>
+              setState(() => _focusedSection = f ? m : null),
+          child: ListTile(
+            dense: true,
+            autofocus: m == 0,
+            focusColor: const Color(0x337C4DFF),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+            selected: mode == m && selectedCategory == null,
+            selectedTileColor: const Color(0x337C4DFF),
+            leading: Icon(
+              sectionIcons[m],
+              size: 22,
+              color: m == 3
+                  ? Colors.amber
+                  : (_focusedSection == m ? hi : null),
+            ),
+            title: Text(
+              sectionNames[m],
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+                color: _focusedSection == m ||
+                        (mode == m && selectedCategory == null)
+                    ? hi
+                    : Colors.white,
               ),
             ),
+            onTap: () => switchMode(m),
           ),
+        ),
+        if (isOpen && m != 3)
+          ...cats.map((cat) {
+            final key = '$m|$cat';
+            final active = _focusedCat == key ||
+                (mode == m && selectedCategory == cat);
+            return Padding(
+              padding: const EdgeInsets.only(right: 20),
+              child: Focus(
+                canRequestFocus: false,
+                onFocusChange: (f) =>
+                    setState(() => _focusedCat = f ? key : null),
+                child: ListTile(
+                  dense: true,
+                  focusColor: const Color(0x337C4DFF),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                  selected: mode == m && selectedCategory == cat,
+                  selectedTileColor: const Color(0x337C4DFF),
+                  title: Text(
+                    cat,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight:
+                          active ? FontWeight.bold : FontWeight.normal,
+                      color: active ? hi : Colors.white,
+                    ),
+                  ),
+                  onTap: () => setState(() {
+                    mode = m;
+                    episodesTitle = null;
+                    channels = cache[m] ?? [];
+                    selectedCategory = cat;
+                  }),
+                ),
+              ),
+            );
+          }),
       ],
     );
-  }
+    }
 
   Widget sectionsPanel(double w) {
     return Container(
