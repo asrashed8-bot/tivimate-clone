@@ -901,18 +901,26 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  void pickSecondChannel() {
+    void pickSecondChannel() {
     var q = '';
+    String? grp;
+    final groups = channels
+        .map((c) => c.group)
+        .where((g) => g.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) {
           final list = channels
-            .where((c) =>
+              .where((c) =>
                   !c.name.contains('NO EVENT') &&
                   !c.name.startsWith('#') &&
+                  (grp == null || c.group == grp) &&
                   (q.isEmpty || c.name.contains(q)))
-              .take(200)
+              .take(500)
               .toList();
           return AlertDialog(
             title: const Text('القناة التانية'),
@@ -921,6 +929,24 @@ class _HomePageState extends State<HomePage> {
               height: 420,
               child: Column(
                 children: [
+                  DropdownButton<String?>(
+                    isExpanded: true,
+                    value: grp,
+                    hint: const Text('اختر مجموعة'),
+                    items: [
+                      const DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('كل المجموعات'),
+                      ),
+                      ...groups.map(
+                        (g) => DropdownMenuItem<String?>(
+                          value: g,
+                          child: Text(g, overflow: TextOverflow.ellipsis),
+                        ),
+                      ),
+                    ],
+                    onChanged: (v) => setLocal(() => grp = v),
+                  ),
                   TextField(
                     decoration: const InputDecoration(hintText: 'ابحث'),
                     onChanged: (v) => setLocal(() => q = v),
