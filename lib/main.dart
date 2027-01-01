@@ -581,7 +581,7 @@ class _HomePageState extends State<HomePage> {
           expanded = 0;
           channels = list;
         });
-      } catch (e) {٨
+      } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('خطأ: $e'), duration: const Duration(seconds: 8)),
