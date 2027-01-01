@@ -648,15 +648,20 @@ class _HomePageState extends State<HomePage> {
     setState(() => loading = false);
   }
 
-  Future<void> play(Channel ch) async {
+    Future<void> play(Channel ch) async {
     if (ch.url.startsWith('series:')) {
       openSeries(ch);
       return;
     }
+    final targetSecond = multi && multiFocus == 1;
     setState(() {
-      current = ch;
-      position = Duration.zero;
-      duration = Duration.zero;
+      if (targetSecond) {
+        current2 = ch;
+      } else {
+        current = ch;
+        position = Duration.zero;
+        duration = Duration.zero;
+      }
       playerStatus = 'بفحص الرابط...';
     });
     var playUrl = ch.url;
@@ -690,13 +695,20 @@ class _HomePageState extends State<HomePage> {
           setState(() => playerStatus = 'السيرفر حظر التشغيل');
           return;
         }
-        player.open(Media(location, httpHeaders: headers));
+        (targetSecond ? player2 : player)
+            .open(Media(location, httpHeaders: headers));
       } else {
-        player.open(Media(playUrl, httpHeaders: headers));
+        (targetSecond ? player2 : player)
+            .open(Media(playUrl, httpHeaders: headers));
       }
     } catch (e) {
       setState(() => playerStatus = 'خطأ فحص: ${safe(e.toString())}');
-      player.open(Media(playUrl, httpHeaders: headers));
+      (targetSecond ? player2 : player)
+          .open(Media(playUrl, httpHeaders: headers));
+    }
+    if (multi) {
+      player.setVolume(multiFocus == 0 ? volume : 0);
+      player2.setVolume(multiFocus == 1 ? volume : 0);
     }
   }
 
